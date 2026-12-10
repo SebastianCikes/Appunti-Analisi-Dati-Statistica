@@ -29,7 +29,3 @@ Il sorgente usa `minted` per l'evidenziazione della sintassi R; per compilare lo
 
 * **Appunti, sorgenti LaTeX e grafici:** distribuiti sotto licenza [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.it) (puoi condividere e modificare il materiale citando l'autore, ma non per fini commerciali).
 * **Script R (`scripts/`):** distribuiti sotto licenza [MIT](https://opensource.org/licenses/MIT).
-
-```bash
-pdflatex -shell-escape Appunti.tex
-pdflatex -shell-escape Appunti.tex
