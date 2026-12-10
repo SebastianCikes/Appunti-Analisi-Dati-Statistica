@@ -1,0 +1,163 @@
+\documentclass[a4paper,11pt]{article}
+
+\usepackage{subfiles}
+
+% --- MARGINI RIDOTTI ---
+\usepackage[margin=1.5cm]{geometry}
+
+% --- LINGUA E CODIFICA ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[italian]{babel}
+
+% --- MATEMATICA E SIMBOLI ---
+\usepackage{amsmath, amssymb, amsthm}
+
+% --- CORREZIONE ERRORI MARGINI ---
+\setlength{\headheight}{14pt}
+
+% --- IMMAGINI E GRAFICI ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\graphicspath{ {./img/} {../img/} }
+
+\usetikzlibrary{decorations.pathreplacing, arrows.meta}
+
+% --- TABELLE ---
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{makecell}
+
+% --- STILE, COLORI E LINK ---
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\usepackage{minted2}
+\tcbuselibrary{minted, skins, breakable}
+\tcbset{breakable}
+
+% --- CONFIGURAZIONE INTESTAZIONE/PIÈ DI PAGINA ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textbf{Statistica ed analisi dati}}
+\fancyhead[R]{\today}
+\fancyfoot[C]{\thepage}
+\hypersetup{hidelinks}
+\fancyfoot[R]{\hyperlink{indice}{\colorbox{blue!10}{\textcolor{blue!80!black}{\scriptsize\textbf{$\uparrow$ Indice}}}}}
+
+% --- AMBIENTI PERSONALIZZATI (BOX) ---
+\newtcolorbox{definizione}[1][]{colback=blue!5!white, colframe=blue!75!black, fonttitle=\bfseries, title=Definizione: #1}
+\newtcolorbox{teorema}[1][]{colback=red!5!white, colframe=red!75!black, fonttitle=\bfseries, title=Teorema: #1}
+\newtcolorbox{nota}{colback=yellow!10!white, colframe=yellow!50!black, fonttitle=\bfseries, title=Nota Importante}
+\newtcolorbox{esempio}{colback=green!10!white, colframe=green!50!black, fonttitle=\bfseries, title=Esempio}
+\newtcolorbox{codice}[2][]{colback=purple!10!white, colframe=purple!50!black, fonttitle=\bfseries, title=Codice\ifstrempty{#1}{}{ (#1)}: #2}
+
+% Definizione del comando per i bulbi
+\newcommand{\bulbi}[4]{
+	\begin{scope}[shift={(#1,#2)}]
+		\draw (0,0) circle (0.4);
+		\draw (1.2,0) circle (0.4);
+		\draw (0.4,0.05) -- (0.8,0.05);
+		\draw (0.4,-0.05) -- (0.8,-0.05);
+		\node[align=center, font=\scriptsize] at (0,0) {#3};
+		\node[align=center, font=\scriptsize] at (1.2,0) {#4};
+	\end{scope}
+}
+
+% --- CODICE R ---
+%\usepackage{minted}
+%\usemintedstyle{friendly} % o autumn, vs, ecc.
+%\definecolor{codebg}{RGB}{248, 245, 252}
+
+% Box per i blocchi di codice R
+\newtcblisting{codiceR}[1]{
+	enhanced,
+	colback=purple!5!white,
+	colframe=purple!50!black,
+	fonttitle=\bfseries,
+	title={Codice (R): #1},
+	listing engine=minted,
+	minted language=r,
+	minted options={fontsize=\footnotesize, linenos, numbersep=6pt},
+	listing only,
+	arc=2mm
+}
+
+% Box per l'output della console R
+\newtcblisting{outputR}{
+	enhanced,
+	colback=gray!8!white,
+	colframe=gray!45!black,
+	fonttitle=\bfseries\footnotesize,
+	title={Console Output (R)},
+	listing engine=minted,
+	minted language=text,
+	minted options={fontsize=\scriptsize, baselinestretch=0.95},
+	listing only,
+	arc=1.5mm,
+	top=2mm, bottom=2mm, left=3mm, right=3mm
+}
+
+% Box per i plot R
+\usepackage{caption} % Necessario per \captionof
+
+\newtcolorbox{plotR}{
+	enhanced,
+	colback=gray!8!white,
+	colframe=gray!45!black,
+	fonttitle=\bfseries\footnotesize,
+	title={Output Grafico (R)},
+	arc=1.5mm,
+	top=2mm, bottom=2mm, left=3mm, right=3mm
+}
+
+% --- INFORMAZIONI DOCUMENTO ---
+\title{\textbf{Statistica ed analisi dati}}
+\author{Sebastian Cikes}
+\date{\today}
+
+\begin{document}
+	
+	\maketitle
+	\hypertarget{indice}{}
+	\tableofcontents
+	\vspace{1cm}
+	\hrule
+	\vspace{1cm}
+	\newpage
+	
+	\subfile{sezioni/Statistica_descrittiva}
+	
+	\newpage
+	
+	\subfile{sezioni/Distribuzioni}
+	
+	\newpage
+	
+	\subfile{sezioni/Statistica_inferenziale}
+	
+	\newpage
+	
+	\subfile{sezioni/Regressione}
+	
+	\newpage
+	
+	\subfile{sezioni/Bootstrap}
+	
+	\newpage
+	
+	\subfile{sezioni/Misura}
+	
+	\newpage
+	
+	\subfile{sezioni/Esempi}
+	
+\end{document}

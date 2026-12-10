@@ -1,0 +1,3597 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+\section{Esempi extra}
+
+\hypertarget{es:distribuzioni}{}
+\subsection{Distribuzioni}
+La combinazione tra i quattro prefissi (\texttt{d}, \texttt{p}, \texttt{q}, \texttt{r}) e le otto radici notevoli genera 32 funzioni specializzate. Di seguito viene riportato un esempio pratico applicativo per ciascuna di esse.
+
+\subsubsection{Distribuzione normale}
+Si consideri il processo di finitura di spine cilindriche rettificate in acciaio. La quota critica è il diametro esterno $X$, modellabile come una variabile aleatoria continua con distribuzione gaussiana:
+\begin{equation*}
+	X \sim \mathcal{N}(\mu = 20\text{ mm}, \, \sigma^2 = 0.05^2\text{ mm}^2)
+\end{equation*}
+	
+\paragraph{Densità di probabilità puntuale: \texttt{dnorm}}
+\begin{esempio}
+	Durante il collaudo di rettifica di spine cilindriche ($\mu = 20.00\text{ mm}$, $\sigma = 0.05\text{ mm}$), il sistema di misura ottico rileva due pezzi con diametri $x_1 = 20.00\text{ mm}$ e $x_2 = 20.08\text{ mm}$. Si vuole calcolare la plausibilità relativa (rapporto di verosimiglianza) tra una quota centrata sul valore nominale e una scostata di $+1.6\sigma$ ($0.08\text{ mm}$).
+	
+	Valutando la densità nei due punti:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item $f(20.00) \approx 7.9788\text{ mm}^{-1}$ (picco della distribuzione)
+		\item $f(20.08) \approx 2.2155\text{ mm}^{-1}$ (valore in coda a $+1.6\sigma$)
+	\end{itemize}
+	Il rapporto $f(20.00) / f(20.08) \approx 3.60$ indica che una quota nominale presenta una densità di probabilità locale $3.6$ volte superiore rispetto a quella rilevata a $20.08\text{ mm}$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dnorm}
+		\caption{Valutazione dell'ordinata di densità massima $f(20)$ per $X \sim \mathcal{N}(20, 0.05^2)$.}
+		\label{fig:es_dnorm}
+	\end{figure}
+	
+	\begin{codiceR}{}
+mu <- 20.00
+sigma <- 0.05
+
+# Valutazione della densità nei due punti di misura
+dens_nominale <- dnorm(20.00, mean = mu, sd = sigma)
+dens_misura2  <- dnorm(20.08, mean = mu, sd = sigma)
+
+# Rapporto di verosimiglianza relativo
+likelihood_ratio <- dens_nominale / dens_misura2
+
+cat("Densità a 20.00 mm:", round(dens_nominale, 4), "\n")
+cat("Densità a 20.08 mm:", round(dens_misura2, 4), "\n")
+cat("Rapporto di plausibilità:", round(likelihood_ratio, 2), "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Densità a 20.00 mm: 7.9788 
+Densità a 20.08 mm: 2.2184 
+Rapporto di plausibilità: 3.6 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Funzione di ripartizione e bilancio scarti: \texttt{pnorm}}
+\begin{esempio}
+	Le specifiche di accoppiamento impongono una tolleranza asimmetrica: quota minima $LSL = 19.90\text{ mm}$ e massima $USL = 20.08\text{ mm}$. I pezzi sotto $LSL$ sono irrecuperabili (scarto a vuoto), mentre quelli sopra $USL$ possono essere recuperati con una seconda passata di rettifica. Si richiede la ripartizione percentuale del lotto.
+	
+	Calcolando le aree di coda e l'intervallo conforme:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Scarto irrecuperabile ($X < 19.90\text{ mm}$): coda sinistra a $P(X \le 19.90) = 2.28\%$
+		\item Pezzi da rilavorare ($X > 20.08\text{ mm}$): coda destra a $P(X > 20.08) = 5.48\%$
+		\item Conformi al primo passaggio: $100\% - 2.28\% - 5.48\% = 92.24\%$
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_pnorm}
+		\caption{Ripartizione delle frazioni di conformità e di scarto tramite CDF.}
+		\label{fig:es_pnorm}
+	\end{figure}
+	
+	\begin{codiceR}{}
+mu <- 20.00
+sigma <- 0.05
+lsl <- 19.90
+usl <- 20.08
+
+# Scarto definitivo (sottodimensionati, coda sinistra)
+p_scarto <- pnorm(lsl, mean = mu, sd = sigma, lower.tail = TRUE)
+
+# Pezzi rilavorabili (sovradimensionati, coda destra)
+p_rilavorabili <- pnorm(usl, mean = mu, sd = sigma, lower.tail = FALSE)
+
+# Frazione conforme interna all'intervallo di specifica
+p_conformi <- pnorm(usl, mean = mu, sd = sigma) - pnorm(lsl, mean = mu, sd = sigma)
+
+cat("Scarto irrecuperabile (< LSL):", round(p_scarto * 100, 2), "%\n")
+cat("Rilavorabili (> USL):", round(p_rilavorabili * 100, 2), "%\n")
+cat("Conformi al primo passaggio:", round(p_conformi * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Scarto irrecuperabile (< LSL): 2.28 %
+Rilavorabili (> USL): 5.48 %
+Conformi al primo passaggio: 92.25 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Calcolo soglie limite da capitolato: \texttt{qnorm}}
+\begin{esempio}
+	Un capitolato cliente consente una difettosità massima complessiva dell'$1\%$ ripartita simmetricamente sulle due code ($0.5\%$ sotto il limite inferiore $LSL$ e $0.5\%$ sopra il limite superiore $USL$). Si devono calcolare le quote fisiche di taratura per il banco di collaudo laser.
+	
+	Applicando la funzione inversa sulle probabilità cumulate:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Limite inferiore al quantile $p = 0.005$: quota $19.871\text{ mm}$
+		\item Limite superiore al quantile $p = 0.995$: quota $20.129\text{ mm}$
+		\item Finestra di accettabilità minima richiesta: $[19.871, \, 20.129]\text{ mm}$ (ampiezza $0.258\text{ mm}$)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qnorm}
+		\caption{Individuazione dei limiti di controllo per scarto simmetrico dell'$1\%$.}
+		\label{fig:es_qnorm}
+	\end{figure}
+	
+	\begin{codiceR}{}
+mu <- 20.00
+sigma <- 0.05
+alpha_tot <- 0.01
+
+# Calcolo dei quantili per la banda bilaterale simmetrica
+lsl_taratura <- qnorm(alpha_tot / 2, mean = mu, sd = sigma, lower.tail = TRUE)
+usl_taratura <- qnorm(alpha_tot / 2, mean = mu, sd = sigma, lower.tail = FALSE)
+
+cat("Soglia minima di scarto (0.5% inf):", round(lsl_taratura, 3), "mm\n")
+cat("Soglia massima di scarto (0.5% sup):", round(usl_taratura, 3), "mm\n")
+cat("Finestra di conformità:", round(usl_taratura - lsl_taratura, 3), "mm\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Soglia minima di scarto (0.5% inf): 19.871 mm
+Soglia massima di scarto (0.5% sup): 20.129 mm
+Finestra di conformità: 0.258 mm
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione Monte Carlo del Process Capability ($C_p, C_{pk}$): \texttt{rnorm}}
+\begin{esempio}
+	Prima dell'avvio della produzione in serie, si campionano $n = 1000$ spine per via simulativa per stimare gli indici di capacità di processo $C_p$ e $C_{pk}$ rispetto ai limiti di progetto $[19.85, 20.15]\text{ mm}$.
+	
+	La simulazione genera le determinazioni casuali e calcola:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Capacità potenziale: $C_p = \frac{USL - LSL}{6s} \approx 1.00$ (processo a stento capace sui limiti $\pm 3\sigma$)
+		\item Centratura effettiva: $C_{pk} = \min\left(\frac{USL - \bar{x}}{3s}, \frac{\bar{x} - LSL}{3s}\right)$
+		\item Conteggio empirico delle non-conformità rilevate sul campione
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rnorm}
+		\caption{Distribuzione del campione simulato ($n = 1000$) rispetto alle specifiche di processo.}
+		\label{fig:es_rnorm}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_pezzi <- 1000
+mu_teorica <- 20.00
+sigma_teorica <- 0.05
+lsl <- 19.85
+usl <- 20.15
+
+# Generazione del lotto virtuale
+campione <- rnorm(n_pezzi, mean = mu_teorica, sd = sigma_teorica)
+
+# Stima parametri campionari
+media_camp <- mean(campione)
+sd_camp    <- sd(campione)
+
+# Calcolo indici di capacità Cp e Cpk
+cp  <- (usl - lsl) / (6 * sd_camp)
+cpk <- min((usl - media_camp) / (3 * sd_camp), (media_camp - lsl) / (3 * sd_camp))
+
+# Conteggio scarti effettivi sul campione
+n_difettosi <- sum(campione < lsl | campione > usl)
+
+cat("Media campionaria:", round(media_camp, 4), "mm\n")
+cat("Deviazione standard:", round(sd_camp, 4), "mm\n")
+cat("Indice Cp:", round(cp, 3), "\n")
+cat("Indice Cpk:", round(cpk, 3), "\n")
+cat("Pezzi fuori specifica rilevati:", n_difettosi, "su", n_pezzi, "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media campionaria: 19.9987 mm
+Deviazione standard: 0.0501 mm
+Indice Cp: 0.997 
+Indice Cpk: 0.989 
+Pezzi fuori specifica rilevati: 5 su 1000 
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione uniforme continua}
+\paragraph{Densità di probabilità costante e supporto compatto: \texttt{dunif}}
+\begin{esempio}
+	Una troncatrice automatica taglia profilati estrusi in lega di alluminio con lunghezza nominale di $200.0\text{ mm}$. A causa del gioco meccanico della battuta pneumatica, la quota di taglio $X$ è uniformemente distribuita nell'intervallo continuo $[198.0, 202.0]\text{ mm}$ ($a = 198.0$, $b = 202.0$). Si vuole determinare l'ordinata di densità locale in corrispondenza del valore nominale $x_1 = 200.0\text{ mm}$ e verificare il valore nullo al di fuori del campo di tolleranza grezza a $x_2 = 202.5\text{ mm}$.
+	
+	Valutando la densità nei due punti:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Quota interna $x_1 = 200.0\text{ mm}$: $f(200.0) = \frac{1}{202 - 198} = 0.250\text{ mm}^{-1}$ (costante su tutto il supporto)
+		\item Quota esterna $x_2 = 202.5\text{ mm}$: $f(202.5) = 0.000\text{ mm}^{-1}$ (evento fisicamente impossibile)
+	\end{itemize}
+	A differenza della normale, la densità non presenta un picco centrale: la probabilità locale di ottenere una quota prossima a $200.0\text{ mm}$ è identica a quella di trovarsi in prossimità dei bordi estremi $198.1\text{ mm}$ o $201.9\text{ mm}$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dunif}
+		\caption{Profilo rettangolare della densità $X \sim \mathcal{U}(198, 202)$ e supporto compatto.}
+		\label{fig:es_dunif}
+	\end{figure}
+	
+	\begin{codiceR}{}
+a <- 198.0
+b <- 202.0
+
+# Valutazione densità all'interno e all'esterno del supporto
+dens_interna <- dunif(200.0, min = a, max = b)
+dens_esterna <- dunif(202.5, min = a, max = b)
+
+cat("Densità quota nominale (200.0 mm):", dens_interna, "mm^-1\n")
+cat("Densità quota fuori corsa (202.5 mm):", dens_esterna, "mm^-1\n")
+cat("Altezza teorica 1/(b-a):", 1 / (b - a), "mm^-1\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Densità quota nominale (200.0 mm): 0.25 mm^-1
+Densità quota fuori corsa (202.5 mm): 0 mm^-1
+Altezza teorica 1/(b-a): 0.25 mm^-1
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Calcolo scarti e resa della troncatura: \texttt{punif}}
+\begin{esempio}
+	La stazione di assemblaggio successiva richiede spezzoni conformi entro la finestra ristretta $[199.0, 201.2]\text{ mm}$. I pezzi più corti di $199.0\text{ mm}$ sono da scartare, mentre quelli più lunghi di $201.2\text{ mm}$ vengono convogliati a una stazione di rifilatura automatica. Si richiede il bilancio percentuale del lotto tagliato.
+	
+	Integrando la densità costante lungo le fasce dimensionali:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Scarto irrecuperabile ($X \le 199.0\text{ mm}$): coda sinistra su ampiezza $1.0\text{ mm} \implies P(X \le 199.0) = 25.0\%$
+		\item Pezzi da rifilare ($X > 201.2\text{ mm}$): coda destra su ampiezza $0.8\text{ mm} \implies P(X > 201.2) = 20.0\%$
+		\item Pezzi conformi all'assemblaggio: $100\% - 25.0\% - 20.0\% = 55.0\%$
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_punif}
+		\caption{Bilancio delle frazioni di taglio conforme, scarto e rifilatura con CDF uniforme.}
+		\label{fig:es_punif}
+	\end{figure}
+	
+	\begin{codiceR}{}
+a <- 198.0
+b <- 202.0
+lsl <- 199.0
+usl <- 201.2
+
+# Quota di scarto inferiore (troppo corti)
+p_scarto <- punif(lsl, min = a, max = b, lower.tail = TRUE)
+
+# Quota da rifilare (troppo lunghi)
+p_rifilare <- punif(usl, min = a, max = b, lower.tail = FALSE)
+
+# Frazione conforme per assemblaggio diretto
+p_conformi <- punif(usl, min = a, max = b) - punif(lsl, min = a, max = b)
+
+cat("Scarto sotto misura (< LSL):", round(p_scarto * 100, 2), "%\n")
+cat("Da rifilare a misura (> USL):", round(p_rifilare * 100, 2), "%\n")
+cat("Conformi per assemblaggio diretto:", round(p_conformi * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Scarto sotto misura (< LSL): 25 %
+Da rifilare a misura (> USL): 20 %
+Conformi per assemblaggio diretto: 55 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Dimensionamento corsa e battute di scarto: \texttt{qunif}}
+\begin{esempio}
+	Si vuole impostare la soglia di allarme di un sensore a barriera ottica per intercettare il $10\%$ degli spezzoni più corti ($p = 0.10$) e il $5\%$ di quelli con eccedenza massima ($p = 0.95$), consentendo l'arresto anticipato prima dell'intasamento del nastro trasportatore.
+	
+	Applicando la funzione quantile inversa alla distribuzione uniforme:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Soglia inferiore al $10\%$ di probabilità: quota $198.40\text{ mm}$
+		\item Soglia superiore al $95\%$ di probabilità (coda alta $5\%$): quota $201.80\text{ mm}$
+		\item Corsa libera di avanzamento senza scatto dell'allarme: ampiezza $[198.40, \, 201.80]\text{ mm}$ ($3.40\text{ mm}$)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qunif}
+		\caption{Determinazione delle quote fisiche di soglia mediante quantili uniformi.}
+		\label{fig:es_qunif}
+	\end{figure}
+	
+	\begin{codiceR}{}
+a <- 198.0
+b <- 202.0
+
+# Soglia minima per il 10% inferiore
+q_min_allarme <- qunif(0.10, min = a, max = b, lower.tail = TRUE)
+
+# Soglia massima superata solo dal 5% dei profilati
+q_max_allarme <- qunif(0.05, min = a, max = b, lower.tail = FALSE)
+
+cat("Quota intervento allarme minimo (10% inf):", round(q_min_allarme, 3), "mm\n")
+cat("Quota intervento allarme massimo (5% sup):", round(q_max_allarme, 3), "mm\n")
+cat("Finestra libera di transito:", round(q_max_allarme - q_min_allarme, 3), "mm\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Quota intervento allarme minimo (10% inf): 198.4 mm
+Quota intervento allarme massimo (5% sup): 201.8 mm
+Finestra libera di transito: 3.4 mm
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione di taglio Monte Carlo e verifica momenti: \texttt{runif}}
+\begin{esempio}
+	Per validare il comportamento a regime della troncatrice prima dell'approvvigionamento dei lotti di alluminio, si simula il taglio di $n = 1000$ barre grezze. L'obiettivo è verificare la dispersione campionaria rispetto alla varianza teorica $\sigma^2 = \frac{(b-a)^2}{12} = 1.333\text{ mm}^2$ ($\sigma \approx 1.155\text{ mm}$) e la resa effettiva.
+	
+	La generazione del campione casuale restituisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria $\bar{x} \approx 199.953\text{ mm}$ (centrata sul valore nominale teorico $\mu = 200.0\text{ mm}$)
+		\item Deviazione standard campionaria $s \approx 1.166\text{ mm}$ (prossima al valore nominale $\sigma \approx 1.155\text{ mm}$)
+		\item Frazione empirica di pezzi conformi nella finestra $[199.0, 201.2]\text{ mm}$: $\approx 53.6\%$ (coerente con il $55.0\%$ teorico)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_runif}
+		\caption{Istogramma su $n = 1000$ tagli simulati e profilo di densità costante rettangolare.}
+		\label{fig:es_runif}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_tagli <- 1000
+a <- 198.0
+b <- 202.0
+lsl <- 199.0
+usl <- 201.2
+
+# Simulazione campionamento Monte Carlo
+tagli_simulati <- runif(n_tagli, min = a, max = b)
+
+# Valutazione parametri empirici
+media_empirica <- mean(tagli_simulati)
+sd_empirica    <- sd(tagli_simulati)
+resa_empirica  <- mean(tagli_simulati >= lsl & tagli_simulati <= usl) * 100
+
+cat("Media campionaria:", round(media_empirica, 3), "mm (teorica: 200.0 mm)\n")
+cat("Deviazione standard campionaria:", round(sd_empirica, 3), "mm (teorica: 1.155 mm)\n")
+cat("Resa conforme riscontrata:", round(resa_empirica, 2), "% (teorica: 55.0%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media campionaria: 199.953 mm (teorica: 200.0 mm)
+Deviazione standard campionaria: 1.166 mm (teorica: 1.155 mm)
+Resa conforme riscontrata: 53.6 % (teorica: 55.0%)
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione $t$ di Student}
+\paragraph{Altezza di densità e confronto di curtosi: \texttt{dt}}
+\begin{esempio}
+	Un banco prova trazione valuta il carico di snervamento su provini di acciaio bonificato con un campione ridotto di $n = 9$ elementi ($\nu = n - 1 = 8$ gradi di libertà). Si vuole determinare l'ordinata di densità al centro della distribuzione ($t_1 = 0$) e valutarla nella regione di transizione a $t_2 = 2.10$, confrontando la probabilità locale con quella di una normale standard $\mathcal{N}(0, 1)$ per evidenziare l'effetto delle code pesanti.
+	
+	Valutando la densità:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Al centro ($t_1 = 0$): $f_t(0) \approx 0.3867$ rispetto a $\phi(0) \approx 0.3989$ della normale standard (picco centrale leggermente abbassato)
+		\item In coda ($t_2 = 2.10$): $f_t(2.10) \approx 0.0577$ rispetto a $\phi(2.10) \approx 0.0440$ della normale standard
+	\end{itemize}
+	Il rapporto di densità a $t = 2.10$ mostra che la probabilità locale nella coda della $t(8)$ è circa il $31\%$ superiore rispetto alla gaussiana standard ($0.0577 / 0.0440 \approx 1.31$), riflettendo la maggiore incertezza dovuta alla stima di $\sigma$ tramite la deviazione standard campionaria $s$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dt}
+		\caption{Confronto di densità tra $t(8)$ e normale standard $\mathcal{N}(0,1)$ con evidenziazione delle code.}
+		\label{fig:es_dt}
+	\end{figure}
+	
+	\begin{codiceR}{}
+df_val <- 8
+t_stat <- 2.10
+
+# Valutazione della densità al centro e in coda
+dens_centro_t <- dt(0, df = df_val)
+dens_coda_t   <- dt(t_stat, df = df_val)
+
+# Confronto con la normale standard
+dens_coda_norm <- dnorm(t_stat, mean = 0, sd = 1)
+rapporto_code  <- dens_coda_t / dens_coda_norm
+
+cat("Densità t(8) a t = 0:", round(dens_centro_t, 4), "\n")
+cat("Densità t(8) a t = 2.10:", round(dens_coda_t, 4), "\n")
+cat("Densità N(0,1) a z = 2.10:", round(dens_coda_norm, 4), "\n")
+cat("Rapporto di densità in coda (t/norm):", round(rapporto_code, 2), "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Densità t(8) a t = 0: 0.3867 
+Densità t(8) a t = 2.10: 0.0536 
+Densità N(0,1) a z = 2.10: 0.044 
+Rapporto di densità in coda (t/norm): 1.22 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Verifica di conformità e calcolo del $p$-value: \texttt{pt}}
+\begin{esempio}
+	Il target di resistenza a snervamento nominale di capitolato è $\mu_0 = 500.0\text{ MPa}$. Il collaudo di $n = 9$ provini fornisce una media campionaria $\bar{x} = 492.0\text{ MPa}$ e una deviazione standard corretta $s = 11.43\text{ MPa}$, generando una statistica osservata $t_{\text{oss}} = \frac{492.0 - 500.0}{11.43 / \sqrt{9}} = -2.10$. Si richiede il calcolo del $p$-value per un test unilaterale sinistro ($H_1: \mu < 500\text{ MPa}$) e per il corrispondente test bilaterale ($H_1: \mu \neq 500\text{ MPa}$).
+	
+	Integrando le code della distribuzione $t(8)$:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item $p$-value unilaterale sinistro ($P(T \le -2.10)$): $0.0345$ ($3.45\%$)
+		\item $p$-value bilaterale ($2 \cdot P(T \le -2.10)$): $0.0690$ ($6.90\%$)
+	\end{itemize}
+	Fissato il livello di significatività standard $\alpha = 0.05$: se il controllo è unilaterale sinistro l'ipotesi nulla viene respinta ($p < 0.05$), evidenziando un cedimento strutturale rispetto alle specifiche; nel test bilaterale non si riscontra invece evidenza sufficiente di scostamento ($p > 0.05$).
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_pt}
+		\caption{Area del $p$-value associata alla statistica campionaria $t_{\text{oss}} = -2.10$ con $\nu = 8$.}
+		\label{fig:es_pt}
+	\end{figure}
+	
+	\begin{codiceR}{}
+df_val <- 8
+t_oss  <- -2.10
+
+# Calcolo p-value unilaterale sinistro
+p_val_unilaterale <- pt(t_oss, df = df_val, lower.tail = TRUE)
+
+# Calcolo p-value bilaterale simmetrico
+p_val_bilaterale <- 2 * pt(abs(t_oss), df = df_val, lower.tail = FALSE)
+
+cat("Statistica t osservata:", t_oss, "\n")
+cat("p-value unilaterale sinistro:", round(p_val_unilaterale, 4), "\n")
+cat("p-value bilaterale:", round(p_val_bilaterale, 4), "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Statistica t osservata: -2.1 
+p-value unilaterale sinistro: 0.0345 
+p-value bilaterale: 0.0689 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Determinazione della soglia critica e intervallo di confidenza: \texttt{qt}}
+\begin{esempio}
+	Fissato il livello di significatività $\alpha = 0.05$, si vogliono determinare le soglie critiche di accettabilità $t_{\text{crit}}$ per delimitare la regione di rifiuto a due code con $\nu = 8$ gradi di libertà e ricavare l'intervallo di confidenza al $95\%$ sulla media reale $\mu$ della produzione.
+	
+	Applicando la funzione quantile:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Valore critico bilaterale ($\alpha/2 = 0.025$ per coda): $t_{0.025, \, 8} = \pm 2.306$ (maggiore del corrispondente gaussiano $z_{0.025} = 1.960$)
+		\item Margine di errore sulla stima: $ME = t_{\text{crit}} \cdot \frac{s}{\sqrt{n}} = 2.306 \cdot \frac{11.43}{3} \approx 8.786\text{ MPa}$
+		\item Intervallo di confidenza al $95\%$: $\bar{x} \pm ME = [483.21, \, 500.79]\text{ MPa}$
+	\end{itemize}
+	Poiché l'intervallo contiene il valore target di $500.0\text{ MPa}$, la non-conformità bilaterale al $95\%$ non risulta statisticamente confermata.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qt}
+		\caption{Regioni di rifiuto bilaterali con soglie critiche $t = \pm 2.306$ per $\alpha = 0.05$ su $t(8)$.}
+		\label{fig:es_qt}
+	\end{figure}
+	
+	\begin{codiceR}{}
+df_val <- 8
+alpha  <- 0.05
+x_bar  <- 492.0
+s_camp <- 11.43
+n_camp <- 9
+
+# Valore critico bilaterale
+t_crit <- qt(alpha / 2, df = df_val, lower.tail = FALSE)
+
+# Margine di errore e intervallo di confidenza al 95%
+margine_errore <- t_crit * (s_camp / sqrt(n_camp))
+ci_low <- x_bar - margine_errore
+ci_upp <- x_bar + margine_errore
+
+cat("Valore critico t (alpha/2 = 0.025): +/-", round(t_crit, 3), "\n")
+cat("Margine di errore:", round(margine_errore, 3), "MPa\n")
+cat("Intervallo di confidenza 95%: [", round(ci_low, 2), ",", round(ci_upp, 2), "] MPa\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Valore critico t (alpha/2 = 0.025): +/- 2.306 
+Margine di errore: 8.786 MPa
+Intervallo di confidenza 95%: [ 483.21 , 500.79 ] MPa
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione Monte Carlo sotto ipotesi nulla e convergenza asintotica: \texttt{rt}}
+\begin{esempio}
+	Si simula l'estrazione di $N = 1000$ valori della statistica $T$ sotto l'ipotesi nulla $H_0$ ($\mu = \mu_0$) con $\nu = 8$ per valutare empiricamente la frequenza dei falsi allarmi (errore di tipo I) rispetto alla soglia nominale del $5\%$ e confrontare la dispersione con quella unitaria teorica della normale ($\sigma^2_t = \frac{\nu}{\nu - 2} = \frac{8}{6} \approx 1.333$).
+	
+	Il campionamento simulato fornisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria della statistica $\bar{t} \approx -0.023$ (teorica $\mu_t = 0$)
+		\item Varianza campionaria $s_t^2 \approx 1.273$ (prossima al valore teorico $1.333$)
+		\item Tasso empirico di rigetto fuori dai limiti critici $\pm 2.306$: $\approx 5\%$ (allineato con il valore nominale $\alpha = 5\%$)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rt}
+		\caption{Distribuzione empirica di $N = 1000$ realizzazioni simulate di $T \sim t(8)$ e soglie critiche.}
+		\label{fig:es_rt}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_sim  <- 1000
+df_val <- 8
+alpha  <- 0.05
+t_crit <- qt(alpha / 2, df = df_val, lower.tail = FALSE)
+
+# Simulazione Monte Carlo di estrazioni t
+valori_t <- rt(n_sim, df = df_val)
+
+# Calcolo dei parametri empirici della distribuzione
+media_t_sim    <- mean(valori_t)
+var_t_sim      <- var(valori_t)
+tasso_falsi_al <- mean(abs(valori_t) > t_crit) * 100
+
+cat("Media campionaria t:", round(media_t_sim, 3), "(teorica: 0)\n")
+cat("Varianza campionaria t:", round(var_t_sim, 3), "(teorica: 1.333)\n")
+cat("Falsi allarmi rilevati (|t| > t_crit):", round(tasso_falsi_al, 2), "% (nominale: 5.0%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media campionaria t: -0.023 (teorica: 0)
+Varianza campionaria t: 1.273 (teorica: 1.333)
+Falsi allarmi rilevati (|t| > t_crit): 5 % (nominale: 5.0%)
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione Chi-quadro}
+\paragraph{Densità asimmetrica e valore modale: \texttt{dchisq}}
+\begin{esempio}
+	Nel controllo statistico di un centro di lavoro CNC per fresatura di precisione con tolleranza massima su quota $\sigma_0 = 0.02\text{ mm}$ ($\sigma_0^2 = 0.0004\text{ mm}^2$), si analizza la varianza su campioni di $n = 10$ pezzi ($\nu = n - 1 = 9$ gradi di libertà). Si vuole determinare l'ordinata di densità in corrispondenza del valore atteso teorico ($\chi^2 = \nu = 9$), confrontandola con la moda della distribuzione ($\chi^2_{\text{moda}} = \nu - 2 = 7$) e nella coda di allarme a $\chi^2 = 16.88$.
+	
+	Valutando la densità nei tre punti notevoli:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Al picco modale ($\chi^2 = 7$): $f(7) \approx 0.1085$ (massimo addensamento di probabilità)
+		\item Al valore atteso teorico ($\chi^2 = 9$): $f(9) \approx 0.0987$ (baricentro della distribuzione)
+		\item Nella regione critica di usura utensile ($\chi^2 = 16.88$): $f(16.88) \approx 0.0125$
+	\end{itemize}
+	Il rapporto $f(7) / f(16.88) \approx 8.68$ evidenzia la marcata asimmetria positiva della curva, dove la densità nella zona tipica di processo è quasi 9 volte superiore rispetto alla regione di allarme per usura tagliente.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dchisq}
+		\caption{Profilo asimmetrico della densità $\chi^2(9)$ con evidenziazione di moda, media e soglia di allarme.}
+		\label{fig:es_dchisq}
+	\end{figure}
+	
+	\begin{codiceR}{}
+nu <- 9
+chi_atteso <- nu
+chi_moda   <- nu - 2
+chi_allarme <- 16.88
+
+# Valutazione della densità nei punti notevoli
+dens_moda    <- dchisq(chi_moda, df = nu)
+dens_atteso  <- dchisq(chi_atteso, df = nu)
+dens_allarme <- dchisq(chi_allarme, df = nu)
+
+cat("Densità alla moda (chi2 = 7):", round(dens_moda, 4), "\n")
+cat("Densità al valore atteso (chi2 = 9):", round(dens_atteso, 4), "\n")
+cat("Densità alla soglia di usura (chi2 = 16.88):", round(dens_allarme, 4), "\n")
+cat("Rapporto moda/allarme:", round(dens_moda / dens_allarme, 2), "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Densità alla moda (chi2 = 7): 0.1041 
+Densità al valore atteso (chi2 = 9): 0.0923 
+Densità alla soglia di usura (chi2 = 16.88): 0.0162 
+Rapporto moda/allarme: 6.42 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Test di conformità sulla varianza e calcolo del $p$-value: \texttt{pchisq}}
+\begin{esempio}
+	Un campione di $n = 10$ pezzi lavorati dalla fresa CNC presenta una varianza campionaria pari a $s^2 = 0.00075\text{ mm}^2$, a fronte della varianza target $\sigma_0^2 = 0.0004\text{ mm}^2$. La statistica empirica calcolata è $\chi^2_{\text{oss}} = \frac{(n-1)s^2}{\sigma_0^2} = \frac{9 \cdot 0.00075}{0.0004} = 16.875$. Si vuole determinare il $p$-value a coda destra ($H_1: \sigma^2 > \sigma_0^2$) per valutare se l'incremento di dispersione richieda l'arresto immediato per sostituzione dell'utensile.
+	
+	Integrando la coda superiore della distribuzione $\chi^2(9)$:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Probabilità di superamento casuale: $P(\chi^2 > 16.875) \approx 0.0506$ ($5.06\%$)
+		\item Ripartizione cumulata a sinistra: $P(\chi^2 \le 16.875) \approx 0.9494$ ($94.94\%$)
+	\end{itemize}
+	Impostando il limite di allarme a $\alpha = 0.05$, il valore ottenuto ($p = 0.0506$) si trova al limite critico di rigetto: il processo si trova in una fascia di preallarme che impone un arresto cautelativo per azzeramento giochi prima che le quote vadano definitivamente fuori tolleranza.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_pchisq}
+		\caption{Area del $p$-value calcolata sulla coda superiore destra per $\chi^2_{\text{oss}} = 16.875$ con $\nu = 9$.}
+		\label{fig:es_pchisq}
+	\end{figure}
+	
+	\begin{codiceR}{}
+nu <- 9
+s2 <- 0.00075
+sigma0_sq <- 0.0004
+
+# Calcolo della statistica campionaria osservata
+chi_oss <- (nu * s2) / sigma0_sq
+
+# Calcolo del p-value a coda destra (usura/instabilità)
+p_val_usura <- pchisq(chi_oss, df = nu, lower.tail = FALSE)
+
+cat("Statistica chi2 osservata:", round(chi_oss, 3), "\n")
+cat("p-value coda destra (P(chi2 > oss)):", round(p_val_usura, 4), "\n")
+allarme <- ifelse(p_val_usura < 0.05, "Rifiuto H0 (Fuori controllo)", "Preallarme (Borderline)")
+cat("Stato processo (alpha = 0.05):", allarme, "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Statistica chi2 osservata: 16.875 
+p-value coda destra (P(chi2 > oss)): 0.0507 
+Stato processo (alpha = 0.05): Preallarme (Borderline) 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Soglie critiche di taratura e carta di controllo della dispersione: \texttt{qchisq}}
+\begin{esempio}
+	Per la carta di controllo della variabilità (carta $S^2$) della fresa CNC, si vogliono ricavare le soglie critiche dimensionali per un monitoraggio a due code al livello di confidenza del $95\%$ ($\alpha = 0.05$, con ripartizione del $2.5\%$ per ciascuna coda su $\nu = 9$). La soglia inferiore intercetta una precisione anomala (possibile blocco del sensore), mentre quella superiore segnala usura o vibrazioni eccessive.
+	
+	Applicando la funzione quantile:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Limite critico inferiore ($\alpha/2 = 0.025$ a sinistra): $\chi^2_{0.975, \, 9} = 2.700$
+		\item Limite critico superiore ($\alpha/2 = 0.025$ a destra): $\chi^2_{0.025, \, 9} = 19.023$
+		\item Varianze limite corrispondenti: $s^2_{\text{min}} = \frac{2.700 \cdot 0.0004}{9} \approx 0.00012\text{ mm}^2$, $s^2_{\text{max}} = \frac{19.023 \cdot 0.0004}{9} \approx 0.00085\text{ mm}^2$
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qchisq}
+		\caption{Limiti di controllo bilaterali al $95\%$ su $\chi^2(9)$ e zone di allarme di processo.}
+		\label{fig:es_qchisq}
+	\end{figure}
+	
+	\begin{codiceR}{}
+nu <- 9
+alpha <- 0.05
+sigma0_sq <- 0.0004
+
+# Calcolo dei quantili critici inferiore e superiore
+chi_crit_low <- qchisq(alpha / 2, df = nu, lower.tail = TRUE)
+chi_crit_upp <- qchisq(alpha / 2, df = nu, lower.tail = FALSE)
+
+# Conversione dei quantili in varianze campionarie limite s^2
+s2_lim_inf <- (chi_crit_low * sigma0_sq) / nu
+s2_lim_sup <- (chi_crit_upp * sigma0_sq) / nu
+
+cat("Soglia critica inferiore (chi2 0.025):", round(chi_crit_low, 3), "-> s2 min:",
+	round(s2_lim_inf, 6), "mm^2\n")
+cat("Soglia critica superiore (chi2 0.975):", round(chi_crit_upp, 3), "-> s2 max:",
+	round(s2_lim_sup, 6), "mm^2\n")
+cat("Intervallo di conformità al 95%: [", round(s2_lim_inf, 5), ",", round(s2_lim_sup, 5),
+	"] mm^2\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Soglia critica inferiore (chi2 0.025): 2.7 -> s2 min: 0.00012 mm^2
+Soglia critica superiore (chi2 0.975): 19.023 -> s2 max: 0.000845 mm^2
+Intervallo di conformità al 95%: [ 0.00012 , 0.00085 ] mm^2
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione della variabilità campionaria Monte Carlo: \texttt{rchisq}}
+\begin{esempio}
+	Per validare le soglie della carta di controllo prima della produzione, si simulano $N = 1000$ collaudi indipendenti su lotti da $n = 10$ pezzi estratti da un processo in perfetto controllo statistico ($\sigma^2 = \sigma_0^2$). Si verifica la convergenza ai momenti teorici della distribuzione ($\mu = \nu = 9$, $\sigma^2 = 2\nu = 18$) e la percentuale empirica di falsi allarmi oltre i limiti $\chi^2_{0.025}$ e $\chi^2_{0.975}$.
+	
+	Il campionamento Monte Carlo restituisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria della statistica $\approx 8.925$ (teorica $\mu = 9.00$)
+		\item Varianza campionaria della statistica $\approx 18.526$ (teorica $\sigma^2 = 18.00$, $\sigma \approx 4.7$)
+		\item Tasso empirico complessivo di falsi allarmi fuori dalla fascia $[2.700, 19.023]$: $\approx 5.1\%$ (allineato con il valore nominale del $5\%$)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rchisq}
+		\caption{Distribuzione empirica di $N = 1000$ simulazioni di $\chi^2(9)$ e limiti di controllo.}
+		\label{fig:es_rchisq}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_sim <- 1000
+nu <- 9
+alpha <- 0.05
+
+chi_low <- qchisq(alpha / 2, df = nu, lower.tail = TRUE)
+chi_upp <- qchisq(alpha / 2, df = nu, lower.tail = FALSE)
+
+# Generazione del campione simulato di somme di quadrati
+sim_chisq <- rchisq(n_sim, df = nu)
+
+# Verifica dei parametri campionari
+media_sim  <- mean(sim_chisq)
+var_sim    <- var(sim_chisq)
+falsi_all  <- mean(sim_chisq < chi_low | sim_chisq > chi_upp) * 100
+
+cat("Media campionaria simulata:", round(media_sim, 3), "(teorica: 9.00)\n")
+cat("Varianza campionaria simulata:", round(var_sim, 3), "(teorica: 18.00)\n")
+cat("Tasso di falsi allarmi riscontrato:", round(falsi_all, 2), "% (nominale: 5.0%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media campionaria simulata: 8.925 (teorica: 9.00)
+Varianza campionaria simulata: 18.526 (teorica: 18.00)
+Tasso di falsi allarmi riscontrato: 4.7 % (nominale: 5.0%)
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione $F$ di Snedecor}
+\paragraph{Densità asimmetrica e confronto con il rapporto unitario: \texttt{df}}
+\begin{esempio}
+	Si confronta la ripetibilità dimensionale di due torni CNC paralleli (Tornio A con $n_A = 11$ pezzi $\implies \nu_1 = 10$ e Tornio B con $n_B = 16$ pezzi $\implies \nu_2 = 15$) sotto l'ipotesi di uguale dispersione ($\sigma_A^2 = \sigma_B^2$). Si vuole valutare l'ordinata di densità in corrispondenza del rapporto unitario ideale ($F = 1.00$), del valore atteso teorico ($E[F] = \frac{\nu_2}{\nu_2 - 2} \approx 1.154$) e del rapporto campionario critico $F = 2.50$.
+	
+	Valutando la densità nei tre punti:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Al rapporto unitario ($F = 1.00$): $f(1.00) \approx 0.6766$ (zona di alta plausibilità)
+		\item Al valore atteso teorico ($F = 1.154$): $f(1.154) \approx 0.5685$ (baricentro spostato oltre $1$ per asimmetria)
+		\item Al rapporto osservato in officina ($F = 2.50$): $f(2.50) \approx 0.0742$ (coda destra)
+	\end{itemize}
+	Il rapporto $f(1.00) / f(2.50) \approx 9.11$ indica che un rapporto campionario unitario ha una densità locale oltre 9 volte superiore rispetto a un rapporto pari a $2.50$ quando le due macchine lavorano con la medesima precisione.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_df}
+		\caption{Densità della distribuzione $\mathcal{F}(10, 15)$ in corrispondenza di rapporto unitario, media teorica e valore osservato.}
+		\label{fig:es_df}
+	\end{figure}
+	
+	\begin{codiceR}{}
+nu1 <- 10
+nu2 <- 15
+f_unitario <- 1.00
+f_atteso   <- nu2 / (nu2 - 2)
+f_osserv   <- 2.50
+
+# Valutazione della densità nei tre punti
+dens_unit <- df(f_unitario, df1 = nu1, df2 = nu2)
+dens_att  <- df(f_atteso, df1 = nu1, df2 = nu2)
+dens_oss  <- df(f_osserv, df1 = nu1, df2 = nu2)
+
+cat("Densità a F = 1.00 (omogeneità):", round(dens_unit, 4), "\n")
+cat("Densità a E[F] = 1.154:", round(dens_att, 4), "\n")
+cat("Densità a F = 2.50:", round(dens_oss, 4), "\n")
+cat("Rapporto densità (1.00 vs 2.50):", round(dens_unit / dens_oss, 2), "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Densità a F = 1.00 (omogeneità): 0.6766 
+Densità a E[F] = 1.154: 0.5685 
+Densità a F = 2.50: 0.0742 
+Rapporto densità (1.00 vs 2.50): 9.11 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Test di omogeneità delle varianze e calcolo del $p$-value: \texttt{pf}}
+\begin{esempio}
+	Dai collaudi sui due torni si rilevano una varianza campionaria $s_A^2 = 0.045\text{ mm}^2$ sul Tornio A ($\nu_1 = 10$) e $s_B^2 = 0.018\text{ mm}^2$ sul Tornio B ($\nu_2 = 15$). Ponendo per convenzione la varianza maggiore al numeratore, la statistica osservata vale $F_{\text{oss}} = \frac{0.045}{0.018} = 2.50$. Si calcola il $p$-value unilaterale destro ($H_1: \sigma_A^2 > \sigma_B^2$) per verificare se il Tornio A sia significativamente meno preciso del Tornio B.
+	
+	Integrando la coda superiore di $\mathcal{F}(10, 15)$:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item $p$-value unilaterale destro ($P(F > 2.50)$): $0.0531$ ($5.31\%$)
+		\item $p$-value bilaterale approssimato ($2 \cdot P(F > 2.50)$): $0.1062$ ($10.62\%$)
+	\end{itemize}
+	Con livello di significatività $\alpha = 0.05$, il $p$-value unilaterale ($0.0531$) supera di poco la soglia critica: la maggiore dispersione del Tornio A non è ancora statisticamente significativa al $95\%$, ma segnala un'anomalia incipiente da monitorare.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_pf}
+		\caption{Calcolo del $p$-value a coda destra per $F_{\text{oss}} = 2.50$ su $\mathcal{F}(10, 15)$.}
+		\label{fig:es_pf}
+	\end{figure}
+	
+	\begin{codiceR}{}
+nu1 <- 10
+nu2 <- 15
+s2_A <- 0.045
+s2_B <- 0.018
+
+# Statistica F osservata (varianza maggiore al numeratore)
+f_oss <- s2_A / s2_B
+
+# p-value unilaterale destro (Tornio A piu' disperso di B)
+p_val_dx  <- pf(f_oss, df1 = nu1, df2 = nu2, lower.tail = FALSE)
+p_val_bil <- 2 * p_val_dx
+
+cat("Statistica F osservata:", round(f_oss, 3), "\n")
+cat("p-value unilaterale destro:", round(p_val_dx, 4), "\n")
+cat("p-value bilaterale:", round(p_val_bil, 4), "\n")
+vari <- ifelse(p_val_dx < 0.05, "Varianze diverse", "Omogeneità non smentita")
+cat("Esito test (alpha = 0.05):", vari, "\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Statistica F osservata: 2.5 
+p-value unilaterale destro: 0.0531 
+p-value bilaterale: 0.1063 
+Esito test (alpha = 0.05): Omogeneità non smentita 
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Soglie critiche e intervallo di confidenza sul rapporto varianze: \texttt{qf}}
+\begin{esempio}
+	Si vogliono determinare la soglia critica unilaterale $F_{\text{crit}}$ per il controllo di accettazione con $\alpha = 0.05$ e costruire l'intervallo di confidenza bilaterale al $95\%$ per il rapporto reale delle varianze $\frac{\sigma_A^2}{\sigma_B^2}$ a partire dal rapporto osservato $F_{\text{oss}} = 2.50$ ($\nu_1 = 10, \nu_2 = 15$).
+	
+	Applicando la funzione quantile inversa:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Soglia critica unilaterale destra ($\alpha = 0.05$): $F_{0.05, \, 10, \, 15} = 2.544$
+		\item Quantili bilaterali ($\alpha/2 = 0.025$ per coda): $F_{\text{inf}} = 0.284$ e $F_{\text{sup}} = 3.060$
+		\item Intervallo di confidenza al $95\%$ per $\sigma_A^2 / \sigma_B^2$: $\left[\frac{2.50}{3.060}, \, \frac{2.50}{0.284}\right] = [0.817, \, 8.804]$
+	\end{itemize}
+	Poiché il valore unitario $\frac{\sigma_A^2}{\sigma_B^2} = 1$ ricade all'interno dell'intervallo $[0.817, \, 8.804]$, i dati restano compatibili con l'ipotesi di uguale precisione delle due macchine.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qf}
+		\caption{Soglia critica unilaterale $F_{0.05, 10, 15} = 2.544$ e quantili bilaterali al $95\%$.}
+		\label{fig:es_qf}
+	\end{figure}
+	
+	\begin{codiceR}{}
+nu1 <- 10
+nu2 <- 15
+alpha <- 0.05
+f_oss <- 2.50
+
+# Soglia critica unilaterale destra (alpha = 0.05)
+f_crit_uni <- qf(alpha, df1 = nu1, df2 = nu2, lower.tail = FALSE)
+
+# Quantili bilaterali per intervallo di confidenza al 95%
+f_q_inf <- qf(alpha / 2, df1 = nu1, df2 = nu2, lower.tail = TRUE)
+f_q_sup <- qf(alpha / 2, df1 = nu1, df2 = nu2, lower.tail = FALSE)
+
+# Intervallo di confidenza per il rapporto sigma_A^2 / sigma_B^2
+ic_low <- f_oss / f_q_sup
+ic_upp <- f_oss / f_q_inf
+
+cat("Soglia critica unilaterale (5%):", round(f_crit_uni, 3), "\n")
+cat("Quantili bilaterali (2.5% - 97.5%):", round(f_q_inf, 3), "e", round(f_q_sup, 3), "\n")
+cat("IC 95% per rapporto varianze: [", round(ic_low, 3), ",", round(ic_upp, 3), "]\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Soglia critica unilaterale (5%): 2.544 
+Quantili bilaterali (2.5% - 97.5%): 0.284 e 3.06 
+IC 95% per rapporto varianze: [ 0.817 , 8.804 ]
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione Monte Carlo di rapporti di varianza: \texttt{rf}}
+\begin{esempio}
+	Si simulano $N = 1000$ confronti indipendenti tra due lotti da $n_A = 11$ e $n_B = 16$ pezzi estratti da processi aventi la medesima varianza reale ($\sigma_A^2 = \sigma_B^2$). L'obiettivo è verificare la convergenza ai momenti teorici di $\mathcal{F}(10, 15)$ — media $E[F] = \frac{15}{13} \approx 1.154$ e varianza $\text{Var}(F) = \frac{2 \cdot 15^2 \cdot (10 + 15 - 2)}{10 \cdot 13^2 \cdot 11} \approx 0.557$ — e misurare la frequenza empirica dei falsi allarmi oltre $F_{\text{crit}} = 2.544$.
+	
+	La simulazione restituisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria dei rapporti simulati $\approx 1.178$ (allineata con $E[F] = 1.154$)
+		\item Varianza campionaria dei rapporti simulati $\approx 0.54$ (coerente con $\text{Var}(F) = 0.557$)
+		\item Frequenza empirica di superamento della soglia critica $2.544$: $\approx 5.3\%$ (in accordo con il livello nominale $\alpha = 5.0\%$)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rf}
+		\caption{Istogramma di $N = 1000$ rapporti simulati da $\mathcal{F}(10, 15)$ e soglia critica al $5\%$.}
+		\label{fig:es_rf}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_sim <- 1000
+nu1 <- 10
+nu2 <- 15
+f_crit <- qf(0.05, df1 = nu1, df2 = nu2, lower.tail = FALSE)
+
+# Generazione casuale di rapporti di varianze sotto H0
+sim_f <- rf(n_sim, df1 = nu1, df2 = nu2)
+
+# Momenti empirici e momenti teorici
+media_sim <- mean(sim_f)
+var_sim   <- var(sim_f)
+media_teo <- nu2 / (nu2 - 2)
+var_teo   <- (2 * nu2^2 * (nu1 + nu2 - 2)) / (nu1 * (nu2 - 2)^2 * (nu2 - 4))
+
+# Percentuale di falsi allarmi oltre la soglia critica
+falsi_allarmi <- mean(sim_f > f_crit) * 100
+
+cat("Media simulata:", round(media_sim, 3), "(teorica:", round(media_teo, 3), ")\n")
+cat("Varianza simulata:", round(var_sim, 3), "(teorica:", round(var_teo, 3), ")\n")
+cat("Falsi allarmi (> 2.544):", round(falsi_allarmi, 2), "% (nominale: 5.0%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media simulata: 1.178 (teorica: 1.154 )
+Varianza simulata: 0.54 (teorica: 0.557 )
+Falsi allarmi (> 2.544): 5.3 % (nominale: 5.0%)
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione binomiale}
+\paragraph{Probabilità puntuale di difettosità: \texttt{dbinom}}
+\begin{esempio}
+	Una linea automatizzata realizza connettori elettrici con un tasso storico di difettosità costante pari al $5\%$ ($p_s = 0.05$). In fase di accettazione, da ciascun lotto vengono prelevati $n = 10$ componenti indipendenti. Si vuole valutare la probabilità esatta di riscontrare zero difetti ($x = 0$), un solo pezzo non conforme ($x = 1$) oppure esattamente due scarti ($x = 2$).
+	
+	Calcolando la funzione di massa di probabilità (PMF) nei tre casi:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Lotto privo di difetti ($X = 0$): $P(X = 0) \approx 0.5987$ ($59.87\%$)
+		\item Singolo componente difettoso ($X = 1$): $P(X = 1) \approx 0.3151$ ($31.51\%$)
+		\item Doppio scarto nel campione ($X = 2$): $P(X = 2) \approx 0.0746$ ($7.46\%$)
+	\end{itemize}
+	Sebbene il valore atteso teorico sia $\mu = n p_s = 0.5$ pezzi difettosi, in quasi il $60\%$ dei prelievi il campione risulta interamente conforme, mentre nel $31.51\%$ dei casi si intercetta esattamente un connettore non conforme.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dbinom}
+		\caption{Funzione di massa di probabilità per $X \sim \mathcal{B}(10, 0.05)$ con evidenziazione dei primi esiti.}
+		\label{fig:es_dbinom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+n_campione <- 10
+p_difetto  <- 0.05
+
+# Calcolo probabilità puntuali per 0, 1 e 2 pezzi non conformi
+prob_0 <- dbinom(0, size = n_campione, prob = p_difetto)
+prob_1 <- dbinom(1, size = n_campione, prob = p_difetto)
+prob_2 <- dbinom(2, size = n_campione, prob = p_difetto)
+
+cat("P(X = 0) lotto perfetto:", round(prob_0 * 100, 2), "%\n")
+cat("P(X = 1) un solo scarto:", round(prob_1 * 100, 2), "%\n")
+cat("P(X = 2) due scarti:", round(prob_2 * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+P(X = 0) lotto perfetto: 59.87 %
+P(X = 1) un solo scarto: 31.51 %
+P(X = 2) due scarti: 7.46 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Piano di campionamento e rischio di rigetto: \texttt{pbinom}}
+\begin{esempio}
+	Il protocollo di collaudo stabilisce un numero di accettazione $c = 1$: il lotto viene approvato se nel campione da $n = 10$ si trova al massimo $1$ connettore difettoso ($X \le 1$), mentre viene respinto e inviato a cernita totale se si rilevano almeno $2$ difetti ($X > 1$, ovvero $X \ge 2$). Si vuole calcolare la probabilità di accettazione del lotto e il rischio del produttore (probabilità di respingere un lotto che lavora al tasso nominale $p_s = 0.05$).
+	
+	Sommando le probabilità discrete tramite la CDF:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Probabilità di accettazione ($X \le 1$): $P(X \le 1) = P(X = 0) + P(X = 1) \approx 0.9139$ ($91.39\%$)
+		\item Rischio del produttore / rigetto lotto ($X > 1$): $P(X > 1) = 1 - P(X \le 1) \approx 0.0861$ ($8.61\%$)
+	\end{itemize}
+	Con la soglia fissata a $c = 1$, l'$8.61\%$ dei lotti viene fermato per cernita anche in assenza di derive di processo; alzando il limite a $c = 2$, il tasso di rigetto scenderebbe all'$1.15\%$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_pbinom}
+		\caption{Ripartizione tra zona di accettazione ($X \le 1$) e zona di rigetto ($X \ge 2$) per $X \sim \mathcal{B}(10, 0.05)$.}
+		\label{fig:es_pbinom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+n_campione <- 10
+p_difetto  <- 0.05
+soglia_c   <- 1
+
+# Probabilità di approvare il lotto (al massimo 1 difettoso)
+prob_accettazione <- pbinom(soglia_c, size = n_campione, prob = p_difetto, lower.tail = TRUE)
+
+# Probabilità di respingere il lotto (strettamente maggiore di 1, cioe' >= 2)
+prob_rigetto <- pbinom(soglia_c, size = n_campione, prob = p_difetto, lower.tail = FALSE)
+
+cat("Probabilità accettazione lotto (X <= 1):", round(prob_accettazione * 100, 2), "%\n")
+cat("Rischio rigetto lotto (X >= 2):", round(prob_rigetto * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Probabilità accettazione lotto (X <= 1): 91.39 %
+Rischio rigetto lotto (X >= 2): 8.61 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Dimensionamento soglie di allarme sul lotto: \texttt{qbinom}}
+\begin{esempio}
+	Per evitare falsi fermi linea, il responsabile qualità vuole fissare la soglia massima di scarti tollerabili nel campione da $n = 10$ pezzi in modo da garantire che almeno il $95\%$ (o il $99\%$) dei lotti conformi superi il controllo senza attivare l'allarme. Si determina il quantile discreto corrispondente ai livelli di confidenza $p = 0.95$ e $p = 0.99$.
+	
+	Valutando la funzione quantile inversa (che restituisce il più piccolo intero $x$ tale per cui $P(X \le x) \ge p$):
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Soglia al $95\%$ di confidenza: $x_{0.95} = 2$ pezzi difettosi (poiché $P(X \le 1) = 91.39\% < 95\%$, mentre $P(X \le 2) = 98.85\% \ge 95\%$)
+		\item Soglia al $99\%$ di confidenza: $x_{0.99} = 3$ pezzi difettosi (poiché $P(X \le 2) = 98.85\% < 99\%$, mentre $P(X \le 3) = 99.90\% \ge 99\%$)
+	\end{itemize}
+	Fissando il blocco macchina solo al raggiungimento di $3$ scarti su $10$ ($X > 2$), la probabilità cumulata di accettazione regolare raggiunge il $98.85\%$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qbinom}
+		\caption{Funzione di ripartizione cumulata discreta e individuazione del quantile al $95\%$.}
+		\label{fig:es_qbinom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+n_campione <- 10
+p_difetto  <- 0.05
+
+# Numero massimo di difetti coperti al 95% e al 99% dei collaudi
+soglia_95 <- qbinom(0.95, size = n_campione, prob = p_difetto, lower.tail = TRUE)
+soglia_99 <- qbinom(0.99, size = n_campione, prob = p_difetto, lower.tail = TRUE)
+
+# Verifica delle probabilità cumulate effettive
+cum_95 <- pbinom(soglia_95, size = n_campione, prob = p_difetto)
+cum_99 <- pbinom(soglia_99, size = n_campione, prob = p_difetto)
+
+cat("Soglia al 95%:", soglia_95, "difetti (copertura effettiva:", round(cum_95 * 100, 2), "%)\n")
+cat("Soglia al 99%:", soglia_99, "difetti (copertura effettiva:", round(cum_99 * 100, 2), "%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Soglia al 95%: 2 difetti (copertura effettiva: 98.85 %)
+Soglia al 99%: 3 difetti (copertura effettiva: 99.9 %)
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione di collaudo su serie di lotti: \texttt{rbinom}}
+\begin{esempio}
+	Si simula l'attività di controllo qualità su $N = 1000$ lotti consecutivi (prelevando $n = 10$ connettori per lotto con $p_s = 0.05$) per verificare la stabilità dei momenti campionari rispetto ai parametri teorici ($\mu = 0.50$, $\sigma^2 = 0.475$) e stimare empiricamente la frazione di lotti respinti con la regola $c = 1$.
+	
+	Il campionamento simulato restituisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria degli scarti per campione $\bar{x} \approx 0.478$ (coerente con $\mu = 0.50$)
+		\item Varianza campionaria $s^2 \approx 0.466$ (prossima al valore teorico $\sigma^2 = 0.475$)
+		\item Frazione empirica di lotti respinti ($X > 1$): $\approx 9.2\%$ (allineata con l'$8.61\%$ teorico)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rbinom}
+		\caption{Confronto tra frequenze relative simulate su $N = 1000$ lotti e probabilità teoriche $\mathcal{B}(10, 0.05)$.}
+		\label{fig:es_rbinom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_lotti    <- 1000
+n_campione <- 10
+p_difetto  <- 0.05
+
+# Simulazione del numero di pezzi difettosi su 1000 collaudi
+difetti_rilevati <- rbinom(n_lotti, size = n_campione, prob = p_difetto)
+
+# Calcolo parametri campionari e tasso di rigetto (X > 1)
+media_emp   <- mean(difetti_rilevati)
+var_emp     <- var(difetti_rilevati)
+rigetto_emp <- mean(difetti_rilevati > 1) * 100
+
+cat("Media scarti per campione:", round(media_emp, 3), "(teorica: 0.500)\n")
+cat("Varianza campionaria:", round(var_emp, 3), "(teorica: 0.475)\n")
+cat("Percentuale lotti respinti (X > 1):", round(rigetto_emp, 2), "% (teorica: 8.61%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media scarti per campione: 0.478 (teorica: 0.500)
+Varianza campionaria: 0.466 (teorica: 0.475)
+Percentuale lotti respinti (X > 1): 9.2 % (teorica: 8.61%)
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione di Poisson}
+\paragraph{Probabilità puntuale di difetti superficiali: \texttt{dpois}}
+\begin{esempio}
+	Nel reparto di verniciatura di un laminatoio, le piastre di acciaio da $10\text{ m}^2$ presentano un tasso medio costante di $\lambda = 3$ micro-difetti superficiali per lastra. Si vuole valutare la probabilità esatta di ottenere una lastra completamente priva di imperfezioni ($x = 0$), una con esattamente $x = 2$ difetti e una in corrispondenza del valore medio/modale $x = 3$.
+	
+	Calcolando la funzione di massa di probabilità (PMF) nei tre punti:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Lastra esente da difetti ($X = 0$): $P(X = 0) = e^{-3} \approx 0.0498$ ($4.98\%$)
+		\item Presenza di due imperfezioni ($X = 2$): $P(X = 2) \approx 0.2240$ ($22.40\%$)
+		\item Coincidenza con il tasso medio ($X = 3$): $P(X = 3) \approx 0.2240$ ($22.40\%$)
+	\end{itemize}
+	Quando $\lambda$ è un numero intero, i due esiti adiacenti $x = \lambda - 1 = 2$ e $x = \lambda = 3$ condividono esattamente la medesima probabilità massima (distribuzione bimodale discreta), mentre la probabilità di ottenere una lastra perfetta è inferiore al $5\%$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dpois}
+		\caption{Funzione di massa di probabilità per $X \sim \mathcal{P}(\lambda = 3)$ con evidenziazione dei punti valutati.}
+		\label{fig:es_dpois}
+	\end{figure}
+	
+	\begin{codiceR}{}
+lambda_difetti <- 3
+
+# Calcolo probabilità puntuali per 0, 2 e 3 micro-difetti
+prob_0 <- dpois(0, lambda = lambda_difetti)
+prob_2 <- dpois(2, lambda = lambda_difetti)
+prob_3 <- dpois(3, lambda = lambda_difetti)
+
+cat("P(X = 0) lastra perfetta:", round(prob_0 * 100, 2), "%\n")
+cat("P(X = 2) due difetti:", round(prob_2 * 100, 2), "%\n")
+cat("P(X = 3) tre difetti:", round(prob_3 * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+P(X = 0) lastra perfetta: 4.98 %
+P(X = 2) due difetti: 22.4 %
+P(X = 3) tre difetti: 22.4 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Classificazione qualitativa e bilancio rilavorazioni: \texttt{ppois}}
+\begin{esempio}
+	Il capitolato tecnico suddivide le piastre verniciate in tre classi di destinazione in base al conteggio dei micro-difetti $X$ su $10\text{ m}^2$: prima scelta estetica fino a $2$ difetti ($X \le 2$), seconda scelta strutturale tra $3$ e $5$ difetti ($3 \le X \le 5$), e scarto da sverniciare oltre i $5$ difetti ($X > 5$, ovvero $X \ge 6$). Si richiede la ripartizione percentuale della produzione.
+	
+	Integrando le probabilità discrete tramite la CDF:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Prima scelta estetica ($X \le 2$): $P(X \le 2) \approx 0.4232$ ($42.32\%$)
+		\item Seconda scelta strutturale ($3 \le X \le 5$): $P(X \le 5) - P(X \le 2) \approx 0.9161 - 0.4232 = 0.4929$ ($49.29\%$)
+		\item Lastre da sverniciare ($X > 5$): $P(X > 5) \approx 0.0839$ ($8.39\%$)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_ppois}
+		\caption{Ripartizione della produzione nelle tre fasce qualitative tramite CDF di Poisson.}
+		\label{fig:es_ppois}
+	\end{figure}
+	
+	\begin{codiceR}{}
+lambda_difetti <- 3
+
+# Quota prima scelta (al massimo 2 difetti)
+p_prima_scelta <- ppois(2, lambda = lambda_difetti, lower.tail = TRUE)
+
+# Quota da sverniciare (strettamente maggiore di 5, cioe' >= 6)
+p_rilavorazione <- ppois(5, lambda = lambda_difetti, lower.tail = FALSE)
+
+# Quota seconda scelta (tra 3 e 5 difetti inclusi)
+p_seconda_scelta <- ppois(5, lambda = lambda_difetti) - p_prima_scelta
+
+cat("Prima scelta (X <= 2):", round(p_prima_scelta * 100, 2), "%\n")
+cat("Seconda scelta (3 <= X <= 5):", round(p_seconda_scelta * 100, 2), "%\n")
+cat("Da sverniciare (X >= 6):", round(p_rilavorazione * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Prima scelta (X <= 2): 42.32 %
+Seconda scelta (3 <= X <= 5): 49.29 %
+Da sverniciare (X >= 6): 8.39 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Soglie di allarme per manutenzione ugelli: \texttt{qpois}}
+\begin{esempio}
+	Per individuare tempestivamente l'intasamento degli ugelli spruzzatori senza generare falsi allarmi, il sistema di visione artificiale attiva un preallarme al superamento del quantile al $95\%$ e un fermo linea automatico al superamento del quantile al $99\%$ della distribuzione nominale ($\lambda = 3$). Si vogliono determinare le due soglie discrete di conteggio.
+	
+	Valutando la funzione quantile inversa (il più piccolo intero $x$ tale che $P(X \le x) \ge p$):
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Soglia di preallarme al $95\%$: $x_{0.95} = 6$ difetti (poiché $P(X \le 5) = 91.61\% < 95\%$, mentre $P(X \le 6) = 96.65\% \ge 95\%$)
+		\item Soglia di fermo linea al $99\%$: $x_{0.99} = 8$ difetti (poiché $P(X \le 7) = 98.81\% < 99\%$, mentre $P(X \le 8) = 99.62\% \ge 99\%$)
+	\end{itemize}
+	L'impianto prosegue regolarmente fino a $6$ difetti; al rilevamento del $7^\circ$ difetto scatta il preallarme di pulizia ugelli, mentre dal $9^\circ$ difetto ($X > 8$) si impone l'arresto immediato.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qpois}
+		\caption{Funzione di ripartizione cumulata di Poisson e individuazione delle soglie al $95\%$ e $99\%$.}
+		\label{fig:es_qpois}
+	\end{figure}
+	
+	\begin{codiceR}{}
+lambda_difetti <- 3
+
+# Calcolo soglie discrete al 95% e al 99%
+soglia_preallarme <- qpois(0.95, lambda = lambda_difetti, lower.tail = TRUE)
+soglia_fermo      <- qpois(0.99, lambda = lambda_difetti, lower.tail = TRUE)
+
+# Probabilità cumulate effettive alle soglie
+cum_95 <- ppois(soglia_preallarme, lambda = lambda_difetti)
+cum_99 <- ppois(soglia_fermo, lambda = lambda_difetti)
+
+cat("Soglia preallarme (95%):", soglia_preallarme, "difetti (copertura:",
+	round(cum_95 * 100, 2), "%)\n")
+cat("Soglia fermo linea (99%):", soglia_fermo, "difetti (copertura:",
+	round(cum_99 * 100, 2), "%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Soglia preallarme (95%): 6 difetti (copertura: 96.65 %)
+Soglia fermo linea (99%): 8 difetti (copertura: 99.62 %)
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione annuale del reparto verniciatura: \texttt{rpois}}
+\begin{esempio}
+	Si simula il controllo qualità su $N = 365$ piastre (una lastra campione al giorno per un anno di produzione con $\lambda = 3$) per verificare la proprietà di equidispersione teorica della distribuzione di Poisson ($\mu = \sigma^2 = \lambda = 3$) e stimare il numero annuo atteso di piastre destinate a sverniciatura ($X > 5$).
+	
+	La simulazione restituisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria $\bar{x} \approx 2.975$ difetti/lastra (prossima a $\mu = 3.00$)
+		\item Varianza campionaria $s^2 \approx 3.101$ (allineata con $\sigma^2 = 3.00$, confermando l'equidispersione)
+		\item Lastre inviate a rilavorazione ($X > 5$) nell'anno simulato: $37$ su $365$ ($\approx 10.14\%$, coerente con l'$8.39\%$ teorico)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rpois}
+		\caption{Confronto tra frequenze simulate su $N = 365$ lastre e probabilità teoriche $\mathcal{P}(3)$.}
+		\label{fig:es_rpois}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_giorni       <- 365
+lambda_difetti <- 3
+
+# Simulazione del conteggio giornaliero di micro-difetti
+difetti_anno <- rpois(n_giorni, lambda = lambda_difetti)
+
+# Verifica equidispersione (media = varianza = lambda)
+media_emp <- mean(difetti_anno)
+var_emp   <- var(difetti_anno)
+
+# Conteggio lastre da rilavorare (X > 5)
+n_rilavorazioni <- sum(difetti_anno > 5)
+perc_rilav      <- (n_rilavorazioni / n_giorni) * 100
+
+cat("Media campionaria:", round(media_emp, 3), "(teorica: 3.000)\n")
+cat("Varianza campionaria:", round(var_emp, 3), "(teorica: 3.000)\n")
+cat("Lastre da rilavorare nell'anno:", n_rilavorazioni, "su", n_giorni, "(",
+	round(perc_rilav, 2), "%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media campionaria: 2.975 (teorica: 3.000)
+Varianza campionaria: 3.101 (teorica: 3.000)
+Lastre da rilavorare nell'anno: 37 su 365 ( 10.14 %)
+	\end{outputR}
+\end{esempio}
+
+\subsubsection{Distribuzione geometrica}
+\paragraph{Probabilità puntuale del primo scarto: \texttt{dgeom}}
+\begin{esempio}
+	Un sistema di collaudo automatico testa in sequenza relè elettromeccanici: ogni prova costituisce un esperimento di Bernoulli indipendente con probabilità costante $p_s = 0.20$ di intercettare un componente difettoso (evento scarto) e $1 - p_s = 0.80$ di esito conforme. Si vuole valutare la probabilità esatta che il primo relè difettoso venga rilevato immediatamente all'avvio ($x = 0$ pezzi conformi precedenti), dopo $x = 2$ pezzi conformi, oppure in corrispondenza del valore atteso teorico $x = 4$.
+	
+	Calcolando la funzione di massa di probabilità (PMF) nei tre casi:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Scarto immediato al primo test ($X = 0$): $P(X = 0) = 0.2000$ ($20.00\%$, valore modale)
+		\item Due pezzi conformi prima dello scarto ($X = 2$): $P(X = 2) = 0.1280$ ($12.80\%$)
+		\item Quattro pezzi conformi prima dello scarto ($X = 4$): $P(X = 4) \approx 0.0819$ ($8.19\%$)
+	\end{itemize}
+	La distribuzione geometrica è strettamente decrescente: l'esito più probabile in assoluto è il guasto immediato ($x = 0$), mentre la probabilità si attenua esponenzialmente all'aumentare dei pezzi conformi consecutivi.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_dgeom}
+		\caption{Funzione di massa di probabilità per $X \sim \mathcal{G}(p_s = 0.20)$ con evidenziazione dei punti valutati.}
+		\label{fig:es_dgeom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+p_scarto <- 0.20
+
+# Probabilita' puntuale di osservare x pezzi conformi prima del primo difettoso
+prob_0 <- dgeom(0, prob = p_scarto)
+prob_2 <- dgeom(2, prob = p_scarto)
+prob_4 <- dgeom(4, prob = p_scarto)
+
+cat("P(X = 0) scarto immediato:", round(prob_0 * 100, 2), "%\n")
+cat("P(X = 2) dopo 2 conformi:", round(prob_2 * 100, 2), "%\n")
+cat("P(X = 4) al valore atteso:", round(prob_4 * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+P(X = 0) scarto immediato: 20 %
+P(X = 2) dopo 2 conformi: 12.8 %
+P(X = 4) al valore atteso: 8.19 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Finestre di intercettazione e diagnostica sensore: \texttt{pgeom}}
+\begin{esempio}
+	Per verificare la corretta taratura della sonda di collaudo, il tecnico monitora il numero $X$ di relè conformi che transitano prima del primo scarto ($p_s = 0.20$). Si vuole determinare la probabilità di intercettare il primo difetto entro i primi $3$ pezzi conformi ($X \le 3$, ovvero entro le prime $4$ prove complessive) e la probabilità che la linea superi $8$ pezzi conformi consecutivi senza alcuno scarto ($X > 8$), evento che suggerisce una possibile perdita di sensibilità del banco.
+	
+	Integrando le probabilità discrete tramite la CDF:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Intercettazione rapida ($X \le 3$): $P(X \le 3) \approx 0.5904$ ($59.04\%$)
+		\item Sequenza lunga senza scarti ($X > 8$): $P(X > 8) \approx 0.1342$ ($13.42\%$)
+	\end{itemize}
+	Quasi sei volte su dieci il primo relè difettoso emerge entro i primi quattro pezzi testati, mentre una sequenza superiore a otto relè conformi consecutivi si verifica fisiologicamente nel $13.42\%$ dei cicli.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_pgeom}
+		\caption{Probabilità cumulata entro $3$ pezzi conformi e coda superiore oltre $8$ pezzi per $X \sim \mathcal{G}(0.20)$.}
+		\label{fig:es_pgeom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+p_scarto <- 0.20
+
+# Probabilita' di trovare il primo scarto entro i primi 3 conformi (X <= 3)
+p_entro_3 <- pgeom(3, prob = p_scarto, lower.tail = TRUE)
+
+# Probabilita' di superare 8 conformi consecutivi senza scarti (X > 8)
+p_oltre_8 <- pgeom(8, prob = p_scarto, lower.tail = FALSE)
+
+cat("Primo scarto entro 3 conformi (X <= 3):", round(p_entro_3 * 100, 2), "%\n")
+cat("Oltre 8 conformi consecutivi (X > 8):", round(p_oltre_8 * 100, 2), "%\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Primo scarto entro 3 conformi (X <= 3): 59.04 %
+Oltre 8 conformi consecutivi (X > 8): 13.42 %
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Soglie di allarme per blocco sonda di test: \texttt{qgeom}}
+\begin{esempio}
+	Se il sistema di collaudo approva troppi relè consecutivi senza scartarne alcuno, è probabile che il contatto di misura si sia scollegato ("sonda cieca"). Si vogliono determinare le soglie discrete corrispondenti ai quantili del $90\%$ (preallarme) e del $99\%$ (arresto automatico per verifica sonda) per $p_s = 0.20$.
+	
+	Valutando la funzione quantile inversa (il più piccolo intero $x$ tale che $P(X \le x) \ge p$):
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Soglia di preallarme al $90\%$: $x_{0.90} = 10$ pezzi conformi (poiché $P(X \le 9) = 89.26\% < 90\%$, mentre $P(X \le 10) = 91.41\% \ge 90\%$)
+		\item Soglia di arresto al $99\%$: $x_{0.99} = 20$ pezzi conformi (poiché $P(X \le 19) = 98.85\% < 99\%$, mentre $P(X \le 20) = 99.08\% \ge 99\%$)
+	\end{itemize}
+	Superati $20$ relè approvati di fila senza alcuno scarto ($X > 20$), la probabilità che ciò avvenga per puro caso con sonda funzionante è inferiore all'$1\%$, giustificando il fermo automatico di controllo.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_qgeom}
+		\caption{Funzione di ripartizione cumulata geometrica e determinazione delle soglie al $90\%$ e $99\%$.}
+		\label{fig:es_qgeom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+p_scarto <- 0.20
+
+# Numero massimo di pezzi conformi attesi al 90% e al 99% dei cicli
+soglia_90 <- qgeom(0.90, prob = p_scarto, lower.tail = TRUE)
+soglia_99 <- qgeom(0.99, prob = p_scarto, lower.tail = TRUE)
+
+# Verifica probabilita' cumulate effettive alle soglie
+cum_90 <- pgeom(soglia_90, prob = p_scarto)
+cum_99 <- pgeom(soglia_99, prob = p_scarto)
+
+cat("Preallarme sonda (90%):", soglia_90, "conformi (copertura:", round(cum_90 * 100, 2), "%)\n")
+cat("Arresto verifica (99%):", soglia_99, "conformi (copertura:", round(cum_99 * 100, 2), "%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Preallarme sonda (90%): 10 conformi (copertura: 91.41 %)
+Arresto verifica (99%): 20 conformi (copertura: 99.08 %)
+	\end{outputR}
+\end{esempio}
+
+\paragraph{Simulazione Monte Carlo dei cicli di collaudo: \texttt{rgeom}}
+\begin{esempio}
+	Si simulano $N = 1000$ sequenze indipendenti di collaudo sulla linea relè ($p_s = 0.20$) per verificare la convergenza ai momenti teorici della distribuzione geometrica — valore atteso $\mu = \frac{1 - p_s}{p_s} = 4$ pezzi conformi prima del primo scarto e varianza $\sigma^2 = \frac{1 - p_s}{p_s^2} = 20$ ($\sigma \approx 4.47$) — e misurare la frequenza empirica dei preallarmi oltre la soglia $x_{0.90} = 10$.
+	
+	Il campionamento simulato restituisce:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item Media campionaria $\bar{x} \approx 4.158$ pezzi conformi prima dello scarto (allineata con $\mu = 4.00$)
+		\item Varianza campionaria $s^2 \approx 21.689$ (prossima al valore teorico $\sigma^2 = 20.00$)
+		\item Frequenza empirica di superamento della soglia di preallarme ($X > 10$): $\approx 10\%$ (coerente con l'$8.59\%$ teorico)
+	\end{itemize}
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{fig_es_rgeom}
+		\caption{Confronto tra frequenze simulate su $N = 1000$ sequenze e probabilità teoriche $\mathcal{G}(0.20)$.}
+		\label{fig:es_rgeom}
+	\end{figure}
+	
+	\begin{codiceR}{}
+set.seed(42)
+n_cicli  <- 1000
+p_scarto <- 0.20
+
+# Simulazione dei pezzi conformi osservati prima di ogni primo scarto
+conformi_prima_scarto <- rgeom(n_cicli, prob = p_scarto)
+
+# Calcolo momenti empirici e frequenza preallarmi (X > 10)
+media_emp     <- mean(conformi_prima_scarto)
+var_emp       <- var(conformi_prima_scarto)
+preallarmi_90 <- mean(conformi_prima_scarto > 10) * 100
+
+cat("Media conformi prima dello scarto:", round(media_emp, 3), "(teorica: 4.000)\n")
+cat("Varianza campionaria:", round(var_emp, 3), "(teorica: 20.000)\n")
+cat("Frequenza preallarmi (X > 10):", round(preallarmi_90, 2), "% (teorica: 8.59%)\n")
+	\end{codiceR}
+	
+	\begin{outputR}
+Media conformi prima dello scarto: 4.158 (teorica: 4.000)
+Varianza campionaria: 21.689 (teorica: 20.000)
+Frequenza preallarmi (X > 10): 10 % (teorica: 8.59%)
+	\end{outputR}
+\end{esempio}
+
+\subsection{Statistica inferenziale}
+\hypertarget{es:inferenziale}{}
+
+\subsubsection{Test t a due campioni indipendenti}
+
+\begin{esempio}
+	Si vuole confrontare la media di due campioni indipendenti ($n_1 = 30$ e $n_2 = 30$) al livello di significatività $\alpha = 0.05$, seguendo l'intero iter inferenziale: analisi esplorativa, individuazione e rimozione delle anomalie, verifica della normalità, test di omoschedasticità e scelta automatica tra test $t$ di Student e test di Welch.
+	
+	\begin{codiceR}{}
+library(tidyverse) # Carica tidyverse per gestione tabelle (dplyr/tidyr) e grafici (ggplot2)
+library(outliers)  # Carica il pacchetto contenente il test parametrico di Grubbs
+
+set.seed(42)       # Fissa il seme casuale per garantire la riproducibilità dei dati
+
+# Genero due campioni indipendenti con parametri differenti
+# Inserisco un outlier artificiale (22) in c1 per testare la pulizia delle anomalie
+c1 <- c(rnorm(29, mean = 10.0, sd = 1.1), 22) # 29 dati da N(10, 1.1^2) più 1 anomalia
+c2 <- rnorm(30, mean = 11.2, sd = 1.8)        # 30 dati da N(11.2, 1.8^2)
+
+# 1. VISUALIZZAZIONE INIZIALE (Boxplot esplorativo)
+tibble(c1 = c1, c2 = c2) %>%                                            # Crea una tabella tibble
+  pivot_longer(c1:c2, names_to = "campione", values_to = "valore") %>% # Riordina in formato tidy
+  ggplot(aes(x = campione, y = valore, fill = campione)) +                # Imposta assi e colori
+  geom_boxplot() +                                                 # Disegna box, mediana e baffi
+  geom_point(color = "red") +                                        # Sovrappone i singoli punti
+  labs(title = "Confronto iniziale e individuazione grafica outlier")        # Titolo del grafico
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_student_outlier}
+			\captionof{figure}{Grafico box-plot per individuazione manuale/grafica di outlier}
+			\label{fig:fig_es_student_outlier}
+		\end{center}
+	\end{plotR}
+	
+	Dal box-plot si osserva immediatamente in \texttt{c1} un punto isolato molto distante sopra il baffo superiore ($y = 22$), oltre a un'osservazione nella coda inferiore ($\approx 5.81$) in \texttt{c2} appena al di sotto del baffo ($1.5 \cdot IQR$). Per stabilire oggettivamente quali punti costituiscano reali anomalie statistiche e non semplice variabilità campionaria, si procede con il criterio di Chauvenet e/o il test di Grubbs.
+	
+	\begin{codiceR}{}
+# 2. INDIVIDUAZIONE E RIMOZIONE OUTLIER (Criterio di Chauvenet e Test di Grubbs)
+chauvenet <- function(x, threshold = 0.5, na_omit = TRUE) {     # Definisce la funzione Chauvenet
+  if (na_omit) x <- na.omit(x)                                      # Elimina eventuali valori NA
+  z <- abs(x - mean(x)) / sd(x)                         # Calcola gli scarti standardizzati |z_i|
+  s0 <- max(z)                                          # Estrae lo scarto standardizzato massimo
+  i0 <- which.max(z)                                     # Individuazione dell'indice del massimo
+  Ps <- 2 * pnorm(s0, lower.tail = FALSE)                   # Probabilità bilaterale sulla N(0,1)
+  freq <- Ps * length(x)                                  # Frequenza attesa n * P_i sul campione
+  list(index = i0, value = x[i0], freq = freq, reject = freq < threshold)     # Ritorna risultati
+}
+
+chauvenet(c1)                                 # Applica Chauvenet a c1 (scarta se reject == TRUE)
+grubbs.test(c1, type = 10, two.sided = TRUE)  # Test di Grubbs bilaterale su c1 (p < 0.05 scarto)
+
+# Rimuovo l'outlier individuato in c1 e ricontrollo entrambi i campioni
+c1 <- c1[-which.max(abs(c1 - mean(c1)))]        # Rimuove il punto più distante dalla media di c1
+grubbs.test(c1, type = 10, two.sided = TRUE) # Ricontrolla c1 dopo la pulizia: ora p-value > 0.05
+grubbs.test(c2, type = 10, two.sided = TRUE)          # Verifica l'assenza di outlier anche in c2
+	\end{codiceR}
+	
+	\begin{outputR}
+$index
+[1] 30
+
+$value
+[1] 22
+
+$freq
+[1] 0.0002282893
+
+$reject
+[1] TRUE
+
+
+Grubbs test for one outlier
+
+data:  c1
+G = 4.47588, U = 0.28537, p-value = 1.243e-07
+alternative hypothesis: highest value 22 is an outlier
+
+
+Grubbs test for one outlier
+
+data:  c1
+G = 2.16501, U = 0.82662, p-value = 0.7148
+alternative hypothesis: lowest value 7.07789903700475 is an outlier
+
+
+Grubbs test for one outlier
+
+data:  c2
+G = 2.7018, U = 0.7396, p-value = 0.1189
+alternative hypothesis: lowest value 5.81243785032472 is an outlier
+	\end{outputR}
+	
+	L'output conferma in modo concorde l'anomalia in \texttt{c1}: il criterio di Chauvenet restituisce una frequenza attesa $n \cdot P_s = 0.00023 < 0.5$ (\texttt{reject = TRUE}) per l'elemento in posizione 30 ($x_{30} = 22$), e il test di Grubbs fornisce $G_0 = 4.4759$ con $p\text{-value} = 1.243 \cdot 10^{-7} < 0.05$, portando al rifiuto di $H_0$ e allo scarto del dato. Ripetendo il test su \texttt{c1} depurato ($n_1 = 29$), il punto estremo inferiore ($7.078$) produce $G_0 = 2.1650$ con $p\text{-value} = 0.7148 > 0.05$: non è un outlier e viene mantenuto. Anche per \texttt{c2} il valore più estremo ($5.812$) risulta non significativo ($p\text{-value} = 0.1189 > 0.05$). Ripuliti i dati, si verifica l'ipotesi di normalità richiesta dai test parametrici.
+	
+	\begin{codiceR}{}
+# 3. VERIFICA DI NORMALITÀ (Metodi grafici e test di Shapiro-Wilk su entrambi i campioni)
+df_tidy <- tibble(                                                       # Crea tabella unificata
+  campione = c(rep("c1", length(c1)), rep("c2", length(c2))),     # Genera colonna identificativa
+  valore = c(c1, c2)                                                  # Concatena i valori puliti
+)                                                                    # Chiude la creazione tibble
+
+# 3a. Q-Q plot (confronto quantili empirici vs quantili teorici normali)
+df_tidy %>%                                                               # Passa i dati a ggplot
+  ggplot(aes(sample = valore, color = campione)) +                  # Mappa i campioni per colore
+  geom_qq() +                                                        # Disegna i punti quantilici
+  geom_qq_line() +                                             # Traccia la retta interquartilica
+  labs(x = "Quantili teorici", y = "Quantili reali")                  # Imposta le etichette assi
+
+# 3b. Istogramma di densità + PDF normale teorica sovrapposta (esempio su c1)
+tibble(x = c1) %>%                                                   # Crea tibble con il solo c1
+  ggplot(aes(x = x)) +                                          # Imposta x sull'asse orizzontale
+  geom_histogram(                                                         # Aggiunge l'istogramma
+    aes(y = after_stat(density)),                                # Converte i conteggi in densità
+    bins = nclass.Sturges(c1),                                        # Calcola i bin con Sturges
+    fill = "gray70",                                                 # Imposta riempimento grigio
+    color = "black"                                              # Imposta bordo nero delle barre
+  ) +
+  geom_function(fun = dnorm, args = list(mean = mean(c1), sd = sd(c1)), color = "red") # PDF norm
+
+# 3c. Test formale di Shapiro-Wilk (H0: i dati provengono da una distribuzione normale)
+shapiro.test(c1) # Verifica normalità di c1: p-value > 0.05 -> non rifiuto H0
+shapiro.test(c2) # Verifica normalità di c2: p-value > 0.05 -> non rifiuto H0
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_student_qq}
+			\captionof{figure}{Q-Q plot per verifica di normalità}
+			\label{fig:fig_es_student_qq}
+		\end{center}
+		
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_student_istogramma}
+			\captionof{figure}{Istogramma per verifica di normalità}
+			\label{fig:fig_es_student_istogramma}
+		\end{center}
+	\end{plotR}
+	
+	\begin{outputR}
+	Shapiro-Wilk normality test
+
+data:  c1
+W = 0.95763, p-value = 0.287
+
+
+	Shapiro-Wilk normality test
+
+data:  c2
+W = 0.94329, p-value = 0.1115
+	\end{outputR}
+	
+	Nel Q-Q plot i punti di entrambi i campioni si allineano lungo le rispettive rette di riferimento senza curvature sistematiche sulle code, e l'istogramma di \texttt{c1} ricalca il profilo a campana della densità normale teorica. Il test di Shapiro-Wilk conferma analiticamente l'ipotesi di normalità per entrambi i gruppi: per \texttt{c1} si ottiene $W = 0.9576$ ($p\text{-value} = 0.287 > 0.05$) e per \texttt{c2} si ottiene $W = 0.9433$ ($p\text{-value} = 0.1115 > 0.05$). Non rifiutando $H_0$, è lecito procedere con il test $F$ sulle varianze e il successivo test $t$.
+	
+	\begin{codiceR}{}
+# 4. TEST DI OMOSCHEDASTICITÀ (Test F di confronto tra le varianze)
+vt <- var.test(c1, c2) # Verifica H0: sigma_1^2 = sigma_2^2 e memorizza il risultato
+vt                     # Stampa F0, gradi di libertà e p-value (se < 0.05 -> eteroschedasticità)
+
+# 5. TEST T DI STUDENT / WELCH (Confronto tra le medie)
+t.test(c1, c2, var.equal = (vt$p.value > 0.05), conf.level = 0.95) # Esegue Student o Welch
+	\end{codiceR}
+	
+	\begin{outputR}
+	F test to compare two variances
+
+data:  c1 and c2
+F = 0.54499, num df = 28, denom df = 29, p-value = 0.1121
+alternative hypothesis: true ratio of variances is not equal to 1
+95 percent confidence interval:
+0.258259 1.155768
+sample estimates:
+ratio of variances 
+0.5449864 
+
+
+	Two Sample t-test
+
+data:  c1 and c2
+t = -1.8947, df = 57, p-value = 0.06321
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+-1.69228568  0.04678713
+sample estimates:
+mean of x mean of y 
+10.10232  10.92507 
+	\end{outputR}
+	
+	L'interpretazione finale dei due test inferenziali è la seguente:
+	\begin{itemize}
+		\item \textbf{Test $F$ di omoschedasticità:} la statistica test vale $F_0 = 0.5450$ con $\nu_1 = 28$ e $\nu_2 = 29$ gradi di libertà, cui corrisponde $p\text{-value} = 0.1121 > 0.05$ (e l'intervallo di confidenza al $95\%$ per il rapporto delle varianze $[0.2583, 1.1558]$ include il valore $1$). Non si rifiuta $H_0: \sigma_1^2 = \sigma_2^2$; i campioni sono omoschedastici e la condizione \texttt{vt\$p.value > 0.05} imposta automaticamente \texttt{var.equal = TRUE}, selezionando il test $t$ di Student classico con varianza combinata $S_p^2$.
+		\item \textbf{Test $t$ di Student:} con $\nu = 29 + 30 - 2 = 57$ gradi di libertà si ottiene $t_0 = -1.8947$ e $p\text{-value} = 0.06321 > \alpha = 0.05$. Coerentemente, l'intervallo di confidenza al $95\%$ per la differenza tra le medie ($\mu_1 - \mu_2$) è $[-1.6923, 0.0468]$ e contiene lo $0$. Non si rifiuta pertanto l'ipotesi nulla $H_0: \mu_1 = \mu_2$: lo scarto tra le due medie campionarie ($\overline{x}_1 = 10.102$ e $\overline{x}_2 = 10.925$) non è statisticamente significativo al livello di confidenza del $95\%$.
+	\end{itemize}
+	Pertanto, al livello di significatività $\alpha = 0.05$ i due campioni risultano omoschedastici e con medie statisticamente indistinguibili.
+\end{esempio}
+
+\subsubsection{Test t ad un campione}
+
+\begin{esempio}
+	Si vuole verificare al livello di significatività $\alpha = 0.05$ se la media della popolazione da cui è estratto un campione di numerosità $n = 20$ sia statisticamente compatibile con un valore nominale di riferimento $\mu_0 = 10$ ($H_0: \mu = 10$ contro $H_1: \mu \neq 10$), seguendo l'intero iter inferenziale: verifica delle anomalie, controllo della normalità ed esecuzione del test $t$ di Student a un campione.
+	
+	\begin{codiceR}{}
+library(tidyverse) # Carica tidyverse per gestione tabelle e strumenti di analisi
+library(outliers)  # Carica il pacchetto contenente il test parametrico di Grubbs
+
+set.seed(10)       # Fissa il seme casuale per garantire la riproducibilità dei dati
+x <- rnorm(20, mean = 10.4, sd = 0.8) # Genera un campione di 20 dati da N(10.4, 0.8^2)
+
+# 1. VERIFICA DELLE ANOMALIE (Test di Grubbs)
+grubbs.test(x)     # Verifica H0: assenza di outlier (scarta il punto solo se p < 0.05)
+
+# 2. VERIFICA DI NORMALITÀ (Test di Shapiro-Wilk)
+shapiro.test(x)    # Verifica H0: i dati provengono da una distribuzione normale
+
+# 3. TEST T AD UN CAMPIONE (Confronto tra media campionaria e valore atteso mu_0 = 10)
+t.test(x, mu = 10, alternative = "two.sided") # Test bilaterale ("less"/"greater" a un lato)
+	\end{codiceR}
+	
+	\begin{outputR}
+	Grubbs test for one outlier
+
+data:  x
+G = 1.95790, U = 0.78763, p-value = 0.4086
+alternative hypothesis: lowest value 9.09866185463753 is an outlier
+
+
+	Shapiro-Wilk normality test
+
+data:  x
+W = 0.95643, p-value = 0.4753
+
+
+	One Sample t-test
+
+data:  x
+t = 2.457, df = 19, p-value = 0.0238
+alternative hypothesis: true mean is not equal to 10
+95 percent confidence interval:
+10.05208 10.65107
+sample estimates:
+mean of x 
+10.35157
+	\end{outputR}
+	
+	L'interpretazione sequenziale dei tre test riportati in console è la seguente:
+	\begin{itemize}
+		\item \textbf{Test di Grubbs per gli outlier:} la statistica test vale $G_0 = 1.9579$ con $p\text{-value} = 0.4086 > 0.05$. L'osservazione più distante dalla media campionaria ($x_{\min} = 9.099$) rientra nella normale variabilità del processo; non si rifiuta pertanto $H_0$ e si mantengono tutte le $n = 20$ osservazioni.
+		\item \textbf{Test di Shapiro-Wilk per la normalità:} si ottiene $W = 0.9564$ con $p\text{-value} = 0.4753 > 0.05$. Non essendoci evidenza per rifiutare l'ipotesi nulla di normalità, il requisito parametrico del test $t$ è soddisfatto.
+		\item \textbf{Test $t$ di Student ad un campione:} con $\nu = n - 1 = 19$ gradi di libertà, la statistica test osservata vale $t_0 = 2.457$, cui corrisponde $p\text{-value} = 0.0238 < \alpha = 0.05$. Coerentemente con la dualità tra test d'ipotesi bilaterale e intervallo di confidenza, l'intervallo al $95\%$ per la vera media $\mu$, pari a $[10.0521, 10.6511]$, non contiene il valore ipotizzato $\mu_0 = 10$. Si rifiuta quindi $H_0: \mu = 10$.
+	\end{itemize}
+	Pertanto, al livello di significatività $\alpha = 0.05$, la media campionaria osservata ($\overline{x} = 10.352$) risulta statisticamente diversa dal valore nominale di riferimento $\mu_0 = 10$.
+\end{esempio}
+
+\subsubsection{Test t accoppiato}
+
+\begin{esempio}
+	Si vuole confrontare la risposta media di due punte di misura (\texttt{Tip1} e \texttt{Tip2}) applicate in modo accoppiato sugli stessi $n = 10$ provini al livello di significatività $\alpha = 0.05$. Poiché le osservazioni non sono indipendenti ma appaiate sullo stesso oggetto, l'analisi si riconduce a un test $t$ a un campione calcolato sugli scarti accoppiati $d_i = \text{Tip1}_i - \text{Tip2}_i$ ($H_0: \mu_D = 0$ contro $H_1: \mu_D \neq 0$), eliminando la variabilità intrinseca tra un provino e l'altro. Di conseguenza, le verifiche preliminari di assenza di anomalie e di normalità vanno eseguite direttamente sul vettore delle differenze \texttt{diff}, mentre non è richiesto alcun test di omoschedasticità tra i due strumenti.
+	
+	\begin{codiceR}{}
+library(tidyverse)  # Carica tidyverse per gestione tabelle (dplyr) e grafici (ggplot2)
+library(outliers)   # Carica il pacchetto contenente il test parametrico di Grubbs
+library(adas.utils) # Carica le funzioni e i dataset didattici del corso
+
+df_paired <- read.table(examples_url("hardness2.dat"), header = TRUE) %>% # Importa dataset
+  mutate(diff = Tip1 - Tip2) # Calcola lo scarto accoppiato d_i = Tip1_i - Tip2_i per ogni provino
+
+# 1. VERIFICA DELLE ANOMALIE E DELLA NORMALITÀ SULLE DIFFERENZE
+grubbs.test(df_paired$diff)  # Verifica H0: assenza di outlier negli scarti (scarta se p < 0.05)
+shapiro.test(df_paired$diff) # Verifica H0: gli scarti diff seguono una distribuzione normale
+
+# 2. VISUALIZZAZIONE BOXPLOT DELLE DIFFERENZE RISPETTO ALLO ZERO
+df_paired %>%                                                      # Passa la tabella a ggplot
+  ggplot(aes(x = "", y = diff)) +                                  # Imposta diff sull'asse y
+  geom_boxplot(fill = "lightblue") +                               # Boxplot degli scarti
+  geom_hline(yintercept = 0, color = "red", linetype = "dashed") + # Linea di riferimento H0
+  labs(x = "Differenza (Tip1 - Tip2)", y = "Scarto")               # Imposta le etichette assi
+
+# 3. ESECUZIONE DEL TEST T ACCOPPIATO
+t.test(df_paired$Tip1, df_paired$Tip2, paired = TRUE) # Oppure t.test(df_paired$diff, mu = 0)
+	\end{codiceR}
+	
+	\begin{outputR}
+	Grubbs test for one outlier
+
+data:  df_paired$diff
+G = 1.60338, U = 0.68261, p-value = 0.4495
+alternative hypothesis: lowest value -3.6 is an outlier
+
+
+	Shapiro-Wilk normality test
+
+data:  df_paired$diff
+W = 0.8633, p-value = 0.08345
+
+
+	Paired t-test
+
+data:  df_paired$Tip1 and df_paired$Tip2
+t = -5.0143, df = 9, p-value = 0.0007247
+alternative hypothesis: true mean difference is not equal to 0
+95 percent confidence interval:
+-2.5975405 -0.9824595
+sample estimates:
+mean difference 
+-1.79
+	\end{outputR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_student_accoppiato}
+			\captionof{figure}{Differenza tra i due campioni}
+			\label{fig:fig_es_student_accoppiato}
+		\end{center}
+	\end{plotR}
+	
+	L'interpretazione sequenziale dei risultati grafici e numerici è la seguente:
+	\begin{itemize}
+		\item \textbf{Test di Grubbs per gli outlier:} applicato al vettore degli scarti \texttt{diff}, restituisce $G_0 = 1.6034$ con $p\text{-value} = 0.4495 > 0.05$. Il valore più estremo ($d_{\min} = -3.6$) rientra nella normale variabilità campionaria; non si rifiuta pertanto $H_0$ e si conservano tutte le $n = 10$ coppie di osservazioni.
+		\item \textbf{Test di Shapiro-Wilk per la normalità:} si ottiene $W = 0.8633$ con $p\text{-value} = 0.08345 > 0.05$. Non essendoci evidenza statistica per rifiutare l'ipotesi nulla di normalità degli scarti, la condizione di applicabilità del test parametrico è soddisfatta.
+		\item \textbf{Analisi grafica (Box-plot) e Test $t$ accoppiato:} in Figura~\ref{fig:fig_es_student_accoppiato}, l'intera distribuzione degli scarti si colloca nettamente al di sotto della linea tratteggiata rossa corrispondente a $d = 0$, evidenziando uno scostamento sistematico tra le due punte. Analiticamente, con $\nu = n - 1 = 9$ gradi di libertà si ottiene $t_0 = -5.0143$ e $p\text{-value} = 0.0007247 \ll \alpha = 0.05$. Coerentemente, l'intervallo di confidenza al $95\%$ per la differenza media vera $\mu_D$, pari a $[-2.5975, -0.9825]$, non contiene lo $0$. Si rifiuta quindi $H_0: \mu_D = 0$.
+	\end{itemize}
+	Pertanto, al livello di significatività $\alpha = 0.05$, i due strumenti producono misure statisticamente differenti: in particolare, \texttt{Tip1} fornisce letture mediamente inferiori di $1.79$ unità ($\overline{d} = -1.79$) rispetto a \texttt{Tip2}.
+\end{esempio}
+
+\subsubsection{ANOVA ad una via con test di Tukey}
+
+\begin{esempio}
+	Si vuole valutare al livello di significatività $\alpha = 0.05$ se la percentuale di fibre di cotone (fattore articolato su $a = 5$ livelli: $15\%$, $20\%$, $25\%$, $30\%$ e $35\%$, ciascuno con $n = 5$ ripetizioni per un totale di $N = 25$ prove) influenzi significativamente la resistenza a trazione media (\texttt{Strength}, in $\text{N}$) di un filato misto. Poiché i trattamenti sono più di due, si imposta un'Analisi della Varianza (ANOVA) a una via ($H_0: \mu_{15} = \mu_{20} = \mu_{25} = \mu_{30} = \mu_{35}$ contro $H_1: \mu_i \neq \mu_j$ per almeno una coppia), seguendo l'intero iter: esplorazione grafica, stima del modello lineare, diagnostica di normalità sui residui ($\epsilon_{ij} \sim \mathcal{N}(0, \sigma^2)$) e confronto post-hoc tramite test di Tukey.
+	
+	\begin{codiceR}{}
+library(tidyverse)  # Carica tidyverse per gestione tabelle (dplyr) e grafici (ggplot2)
+library(adas.utils) # Carica i dataset didattici e la funzione grafica ggTukey()
+
+# Caricamento dati e conversione del trattamento in factor
+df <- examples_url("cotton.dat") %>% # Importa il dataset sperimentale dal repository
+  read.table(header = TRUE) %>%      # Legge la tabella riconoscendo l'intestazione
+  mutate(Cotton = factor(Cotton))    # Converte Cotton in categorico (evita regressione)
+
+# 1. VISUALIZZAZIONE DEI DATI
+df %>%                                                            # Passa i dati a ggplot
+  ggplot(aes(x = Cotton, y = Strength, fill = Cotton)) +          # Mappa trattamenti e resa
+  geom_boxplot() +                                                # Disegna i box-plot per gruppo
+  geom_point() +                                                  # Sovrappone i singoli rilievi
+  labs(x = "Contenuto di cotone (%)", y = "Resistenza (N)", title = "Confronto tra trattamenti")
+
+# 2. MODELLO LINEARE E TABELLA ANOVA
+df.lm <- lm(Strength ~ Cotton, data = df) # Stima il modello lineare ad un fattore
+anova(df.lm)                              # Calcola SS, MS, F0 e p-value (verifica Df = a - 1)
+
+# 3. VERIFICA NORMALITÀ DEI RESIDUI (Diagnostica del modello)
+res <- residuals(df.lm) # Estrae i residui e_ij = y_ij - y_bar_i. del modello
+shapiro.test(res)       # Verifica H0: i residui seguono una distribuzione normale (p > 0.05)
+
+tibble(resid = res) %>%                      # Crea una tibble con i residui
+  ggplot(aes(sample = resid)) +              # Imposta i quantili campionari dei residui
+  geom_qq() +                                # Disegna i punti del Q-Q plot
+  geom_qq_line(color = "red") +              # Traccia la retta interquartilica di riferimento
+  labs(title = "Q-Q plot dei residui ANOVA") # Imposta il titolo del grafico
+
+# 4. CONFRONTO POST-HOC: TEST DI TUKEY (solo se ANOVA ha p-value < 0.05)
+tk <- aov(Strength ~ Cotton, data = df) %>% # Adatta il modello ANOVA per il confronto multiplo
+  TukeyHSD(conf.level = 0.95)               # Calcola gli intervalli simultanei al 95%
+
+print(tk)   # Stampa differenze, intervalli [lwr, upr] e p-value aggiustati (p adj < 0.05)
+ggTukey(tk) # Grafico rapido con adas.utils: significative le barre che non toccano lo 0
+	\end{codiceR}
+	
+	\begin{outputR}
+	Analysis of Variance Table
+
+Response: Strength
+          Df Sum Sq Mean Sq F value    Pr(>F)    
+Cotton     4 475.76  118.94  14.757 9.128e-06 ***
+Residuals 20 161.20    8.06                      
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+
+	Shapiro-Wilk normality test
+
+data:  res
+W = 0.94387, p-value = 0.1818
+
+
+  Tukey multiple comparisons of means
+	95% family-wise confidence level
+
+Fit: aov(formula = Strength ~ Cotton, data = df)
+
+$Cotton
+       diff         lwr        upr     p adj
+20-15   5.6   0.2270417 10.9729583 0.0385024
+25-15   7.8   2.4270417 13.1729583 0.0025948
+30-15  11.8   6.4270417 17.1729583 0.0000190
+35-15   1.0  -4.3729583  6.3729583 0.9797709
+25-20   2.2  -3.1729583  7.5729583 0.7372438
+30-20   6.2   0.8270417 11.5729583 0.0188936
+35-20  -4.6  -9.9729583  0.7729583 0.1162970
+30-25   4.0  -1.3729583  9.3729583 0.2101089
+35-25  -6.8 -12.1729583 -1.4270417 0.0090646
+35-30 -10.8 -16.1729583 -5.4270417 0.0000624
+	\end{outputR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_anova_boxplot}
+			\captionof{figure}{Confronto iniziale dei trattamenti con boxplot}
+			\label{fig:fig_es_anova_boxplot}
+		\end{center}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_anova_qq}
+			\captionof{figure}{Verifica della normalità dei residui}
+			\label{fig:fig_es_anova_qq}
+		\end{center}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_anova_tukey}
+			\captionof{figure}{Test di tukey}
+			\label{fig:fig_es_anova_tukey}
+		\end{center}
+	\end{plotR}
+	
+	L'interpretazione sequenziale dell'intera analisi sperimentale è la seguente:
+	\begin{itemize}
+		\item \textbf{Tabella ANOVA:} la conversione preventiva tramite \texttt{factor(Cotton)} assicura che \texttt{lm()} tratti il fattore come categorico anziché come regressore continuo: il controllo dei gradi di libertà conferma infatti $\nu_{tr} = a - 1 = 4$ per il trattamento e $\nu_E = N - a = 20$ per i residui ($\nu_T = 24$). La decomposizione della varianza restituisce $SS_{tr} = 475.76$ ($MS_{tr} = 118.94$) e $SS_E = 161.20$ ($MS_E = \hat{\sigma}^2 = 8.06$), da cui la statistica test $F_0 = MS_{tr}/MS_E = 14.757$ con $p\text{-value} = 9.128 \cdot 10^{-6} \ll \alpha = 0.05$. Si rifiuta quindi $H_0$: la percentuale di cotone produce un effetto statisticamente significativo sulla resistenza.
+		\item \textbf{Esplorazione grafica (Box-plot):} si osserva che la resistenza a trazione aumenta progressivamente dal $15\%$ fino a raggiungere un picco al $30\%$ di cotone, per poi calare marcatamente al $35\%$. Le scatole mostrano dispersioni interne comparabili (compatibili con l'ipotesi di omoschedasticità $\sigma^2$ costante tra i livelli) e posizioni mediane ben separate.
+		\item \textbf{Diagnostica dei residui (Normalità):} il test di Shapiro-Wilk applicato ai residui del modello fornisce $W = 0.9439$ con $p\text{-value} = 0.1818 > 0.05$, risultato confermato visivamente dall'allineamento dei punti lungo la retta interquartilica nel Q-Q plot. L'ipotesi $\epsilon_{ij} \sim \mathcal{N}(0, \sigma^2)$ è soddisfatta e convalida l'affidabilità del modello ANOVA.
+		\item \textbf{Confronto post-hoc (Test di Tukey):} poiché il test $F$ ha rifiutato $H_0$, il test di Tukey HSD individua quali specifiche coppie differiscano controllando simultaneamente l'errore globale di I tipo al $95\%$. Presentano differenze statisticamente significative ($p_{\text{adj}} < 0.05$, intervalli di confidenza che non intersecano la linea verticale dello $0$) le coppie \texttt{20-15}, \texttt{25-15}, \texttt{30-15}, \texttt{30-20}, \texttt{35-25} e \texttt{35-30}; al contrario, le coppie \texttt{35-15} ($p_{\text{adj}} = 0.9798$), \texttt{25-20} ($p_{\text{adj}} = 0.7372$), \texttt{35-20} ($p_{\text{adj}} = 0.1163$) e \texttt{30-25} ($p_{\text{adj}} = 0.2101$) includono lo $0$ e risultano statisticamente indistinguibili. In particolare, \texttt{35-20} ($[-9.973,\, 0.773]$) e \texttt{30-25} ($[-1.373,\, 9.373]$) intersecano lo $0$ quasi al confine dell'intervallo: al livello $\alpha = 0.05$ non si può comunque rifiutare $H_0$, ma trattandosi di casi \emph{borderline}, un lieve restringimento degli intervalli --- ottenuto riducendo il livello di confidenza (es.\ dal $95\%$ al $90\%$) oppure aumentando la numerosità campionaria $n$ --- potrebbe escludere lo $0$ e rendere tali differenze significative.
+	\end{itemize}
+	Pertanto, al livello di significatività $\alpha = 0.05$, la percentuale di cotone influenza significativamente la resistenza del filato, massimizzando le prestazioni meccaniche tra il $25\%$ e il $30\%$ e subendo un crollo significativo al $35\%$.
+\end{esempio}
+
+\subsubsection{ANOVA a due vie con test di Tukey stratificato}
+
+\begin{esempio}
+	Si vuole studiare al livello di significatività $\alpha = 0.05$ l'effetto congiunto di due fattori sperimentali --- il tipo di materiale (\texttt{Material}, articolato su $a = 3$ livelli) e la temperatura operativa (\texttt{Temperature}, articolata su $b = 3$ livelli: $15$, $70$ e $125$) --- sulla durata media delle batterie (\texttt{Response}), disponendo di $n = 4$ ripetizioni per ciascuna combinazione ($N = a \cdot b \cdot n = 36$ osservazioni totali). Si imposta quindi un'ANOVA a due vie con interazione ($y_{ijk} = \mu + \tau_i + \beta_j + (\tau\beta)_{ij} + \epsilon_{ijk}$) per verificare simultaneamente gli effetti principali dei due fattori e la loro eventuale interazione (\texttt{Material:Temperature}), procedendo poi con la diagnostica di normalità sui residui ($\epsilon_{ijk} \sim \mathcal{N}(0, \sigma^2)$) e il test post-hoc di Tukey stratificato.
+	
+	\begin{codiceR}{}
+library(tidyverse)  # Carica tidyverse per gestione tabelle (dplyr) e grafici (ggplot2)
+library(adas.utils) # Carica i dataset didattici e la funzione grafica ggTukey()
+
+df_bat <- examples_url("battery.dat") %>% # Importa il dataset sperimentale dal repository
+  read.table(header = TRUE) %>%           # Legge la tabella riconoscendo l'intestazione
+  mutate(
+    Temperature = factor(Temperature),    # Converte Temperature in factor (15, 70, 125)
+    Material = factor(Material)           # Converte Material in variabile categorica
+  )
+
+# 1. VISUALIZZAZIONE (Boxplot e grafico delle interazioni con IC al 90%)
+df_bat %>%                                                       # Passa i dati a ggplot
+  ggplot(aes(x = Temperature, y = Response, color = Material)) + # Mappa fattori e resa
+  geom_boxplot()                                                 # Disegna i boxplot per gruppo
+
+df_bat %>%                                                     # Calcola media e IC al 90%
+  summarize(
+    Life = mean(Response),                                     # Media campionaria del gruppo
+    Min = t.test(Response, conf.level = 0.90)$conf.int[1],     # Estremo inferiore IC 90%
+    Max = t.test(Response, conf.level = 0.90)$conf.int[2],     # Estremo superiore IC 90%
+    .by = c(Material, Temperature)                             # Raggruppa per combinazione
+  ) %>%
+  ggplot(aes(x = Temperature, y = Life, color = Material, group = Material)) + # Assi/gruppi
+  geom_point() +                                               # Disegna le medie di gruppo
+  geom_line() +                                                # Collega le medie (pendenze)
+  geom_ribbon(aes(ymin = Min, ymax = Max, fill = Material), alpha = 0.2) # Bande di confidenza
+
+# 2. ANOVA A DUE VIE CON INTERAZIONE
+bat.lm <- lm(Response ~ Material * Temperature, data = df_bat) # Modello con fattori e interazione
+anova(bat.lm)                                                  # Tabella ANOVA effetti e interaz.
+
+# 3. DIAGNOSTICA RESIDUI
+shapiro.test(residuals(bat.lm)) # Verifica H0: residui del modello distribuiti normalmente
+
+# 4. TEST DI TUKEY STRATIFICATO
+df_bat %>%                                           # Passa il dataset a ggTukey
+  ggTukey(Response ~ Temperature, splt = ~ Material) # Confronta Temperature per Material
+	\end{codiceR}
+	
+	\begin{outputR}
+	Analysis of Variance Table
+
+Response: Response
+                     Df Sum Sq Mean Sq F value    Pr(>F)    
+Material              2  10684  5341.9  7.9114  0.001976 ** 
+Temperature           2  39119 19559.4 28.9677 1.909e-07 ***
+Material:Temperature  4   9614  2403.4  3.5595  0.018611 *  
+Residuals            27  18231   675.2
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+
+	Shapiro-Wilk normality test
+
+data:  residuals(bat.lm)
+W = 0.97606, p-value = 0.6117
+	\end{outputR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_anova_2_boxplot}
+			\captionof{figure}{Confronto iniziale dei trattamenti con boxplot}
+			\label{fig:fig_es_anova_2_boxplot}
+		\end{center}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_anova_2_ribbon}
+			\captionof{figure}{Verifica delle interazioni}
+			\label{fig:fig_es_anova_2_ribbon}
+		\end{center}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_anova_2_tukey}
+			\captionof{figure}{Test di tukey}
+			\label{fig:fig_es_anova_2_tukey}
+		\end{center}
+	\end{plotR}
+	
+	L'interpretazione sequenziale dell'intera analisi sperimentale è la seguente:
+	\begin{itemize}
+		\item \textbf{Esplorazione grafica e analisi delle interazioni:} dal box-plot in Figura~\ref{fig:fig_es_anova_2_boxplot} si nota una generale diminuzione della durata delle batterie all'aumentare della temperatura, ma con andamenti differenti a seconda del materiale impiegato. Nel grafico delle interazioni con bande di confidenza al $90\%$ (Figura~\ref{fig:fig_es_anova_2_ribbon}), i segmenti che congiungono le medie dei tre materiali non sono paralleli e presentano incroci evidenti a $15$ e $125$: ciò fornisce una chiara indicazione visiva della presenza di un effetto di interazione tra i due fattori.
+		\item \textbf{Tabella ANOVA a due vie:} la conversione preventiva in \texttt{factor()} garantisce il corretto calcolo dei gradi di libertà: $\nu_{\text{Mat}} = a - 1 = 2$, $\nu_{\text{Temp}} = b - 1 = 2$, $\nu_{\text{int}} = (a - 1)(b - 1) = 4$ per il termine di interazione e $\nu_E = ab(n - 1) = 27$ per i residui ($\nu_T = 35$, con $MS_E = \hat{\sigma}^2 = 675.2$). Tutti e tre i termini risultano statisticamente significativi al livello $\alpha = 0.05$: l'effetto principale di \texttt{Material} ($F_0 = 7.9114$, $p\text{-value} = 0.001976$), l'effetto principale di \texttt{Temperature} ($F_0 = 28.9677$, $p\text{-value} = 1.909 \cdot 10^{-7}$) e soprattutto l'interazione \texttt{Material:Temperature} ($F_0 = 3.5595$, $p\text{-value} = 0.018611 < 0.05$). Il rifiuto di $H_0$ sull'interazione indica che la variazione di durata indotta dalla temperatura dipende dallo specifico materiale utilizzato.
+		\item \textbf{Diagnostica dei residui (Normalità):} il test di Shapiro-Wilk applicato ai residui del modello restituisce $W = 0.9761$ con $p\text{-value} = 0.6117 > 0.05$. Non si rifiuta l'ipotesi nulla di normalità ($\epsilon_{ijk} \sim \mathcal{N}(0, \sigma^2)$), confermando la validità dei test $F$ eseguiti.
+		\item \textbf{Test di Tukey stratificato:} poiché l'interazione \texttt{Material:Temperature} è significativa, confrontare le temperature mediando globalmente su tutti i materiali risulterebbe fuorviante. L'argomento \texttt{splt = \textasciitilde{} Material} in \texttt{ggTukey()} esegue invece i confronti multipli a coppie tra le temperature (\texttt{70-15}, \texttt{125-15} e \texttt{125-70}) separatamente all'interno di ciascun materiale (Figura~\ref{fig:fig_es_anova_2_tukey}): per ogni pannello, le coppie il cui intervallo di confidenza non interseca la linea verticale dello $0$ presentano una differenza di durata statisticamente significativa.
+	\end{itemize}
+	Pertanto, al livello di significatività $\alpha = 0.05$, sia il materiale sia la temperatura influenzano significativamente la durata della batteria, ma la presenza di un'interazione significativa impone di valutare la sensibilità termica separatamente per ciascun materiale tramite l'analisi post-hoc stratificata.
+\end{esempio}
+
+\begin{nota}
+	Se il creatore della libreria è un rimasto (o bollito, come dir si voglia) (ogni riferimento è puramente casuale), e quindi non crea una descrizione decente per le proprie funzioni, è utile usare il comando \texttt{methods()} ed in seguito \texttt{args()}.
+	\begin{esempio}
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.7\linewidth]{ggTukey}
+			\caption{Help della funzione ggTukey.}
+			\label{fig:ggTukey}
+		\end{figure}
+		Qui non si capisce molto di quello che bisogna inserire in \texttt{obj}: chi si ricorda che bisogna mettere \texttt{ggTukey(data, formula, splt)}?
+		\`{E} necessario usare \texttt{methods(adas.utils::ggTukey)}
+		\begin{outputR}
+some methods may be unavailable outside of their namespace
+[1] ggTukey.data.frame ggTukey.TukeyHSD  
+see '?methods' for accessing help and source code	
+		\end{outputR}
+		Da qui si legge che ci sono due possibili input: \texttt{ggTukey.TukeyHSD} è abbastanza facile capire che sia un oggetto appunto TukeyHSD (che per fortuna ha un help decente), e \texttt{ggTukey.data.frame} che è il nostro input che ci interessa ma non sappiamo come è strutturato.
+		Quindi usiamo il comando \texttt{args(adas.utils:::ggTukey.data.frame)} (con 3 : mi raccomando) e questo torna:
+		\begin{outputR}
+function (obj, formula, which = 1, splt = NULL, ...)
+		\end{outputR}
+		Quindi gli serve il data.frame, una formula e lo split (se necessario per stratificare in base a quella variabile).
+	\end{esempio}
+\end{nota}
+
+\subsection{Regressione}
+
+\subsubsection{Regressione lineare, bande di confidenza/predizione e verifica normalità dei residui}
+\begin{esempio}
+	Si consideri un processo descritto dal modello quadratico univariato ($\in [-10, 10]$):
+	$$y_i = a + b x_i + c x_i^2 + \epsilon_i, \qquad \epsilon_i \sim \mathcal{N}(0, \sigma^2)$$
+	con parametri teorici $a = 1$, $b = 2$, $c = 0.1$ e deviazione standard del rumore $\sigma = 2$ su $N = 100$ punti.
+	Identificare il modello lineare più adatto per la regressione.
+	
+	\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+set.seed(0)
+
+# Prima di tutto dobbiamo creare il dataframe contenente i dati "misurati":
+N <- 100
+a <- 1
+b <- 2
+c <- 0.1
+
+df <- tibble(
+  x = seq(-10, 10, length.out = N), # 100 punti da -10 a 10
+  y_nom = a + b*x + c*x^2, # Funzione parabolica
+  y = y_nom + rnorm(N, 0, 2) # Errore
+)
+
+# Da qui in poi dobbiamo far finta di non sapere come sia effettivamente la funzine di
+# partenza, altrimenti sarebbe troppo facile sparare l'ovvio polinomio di secondo grado.
+
+# Per capire quale regressione è la migliore per modellare la funzione, ci dobbiamo fare un
+# idea di come sono disposti i punti nello spazio:
+df %>%
+  ggplot(aes(x = x, y = y)) +
+  geom_point()
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_lm_punti}
+			\captionof{figure}{Visualizzazione distribuzione punti.}
+			\label{fig:fig_es_lm_punti}
+		\end{center}
+	\end{plotR}
+	
+	\begin{codiceR}{}
+# Sembrerebbe una mezza parabola ma non siamo sicuri di quale forma abbia, quindi proviamo 
+# qualche lm, sicuramente possiamo escludere una retta:
+summary(lm(y ~ I(x^2), data = df))
+summary(lm(y ~ poly(x, 2), data = df))
+summary(lm(y ~ poly(x, 3), data = df))
+	\end{codiceR}
+	
+	\begin{outputR}
+Call:
+lm(formula = y ~ I(x^2), data = df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-21.535 -10.395   0.102   9.401  21.526 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)   
+(Intercept)  0.73338    1.79348   0.409  0.68349   
+I(x^2)       0.10917    0.03931   2.777  0.00657 **
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 11.96 on 98 degrees of freedom
+Multiple R-squared:  0.07296,	Adjusted R-squared:  0.0635 
+F-statistic: 7.712 on 1 and 98 DF,  p-value: 0.006572
+
+
+Call:
+lm(formula = y ~ poly(x, 2), data = df)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-4.2214 -1.1822 -0.1493  1.2671  5.1431 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)    4.446      0.176   25.26   <2e-16 ***
+poly(x, 2)1  117.077      1.760   66.51   <2e-16 ***
+poly(x, 2)2   33.202      1.760   18.86   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 1.76 on 97 degrees of freedom
+Multiple R-squared:  0.9801,	Adjusted R-squared:  0.9797 
+F-statistic:  2390 on 2 and 97 DF,  p-value: < 2.2e-16
+
+
+Call:
+lm(formula = y ~ poly(x, 3), data = df)
+
+Residuals:
+   Min     1Q Median     3Q    Max 
+-4.175 -1.174 -0.132  1.133  5.158 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept)   4.4460     0.1768  25.151   <2e-16 ***
+poly(x, 3)1 117.0769     1.7678  66.229   <2e-16 ***
+poly(x, 3)2  33.2018     1.7678  18.782   <2e-16 ***
+poly(x, 3)3   0.7303     1.7678   0.413     0.68    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 1.768 on 96 degrees of freedom
+Multiple R-squared:  0.9801,	Adjusted R-squared:  0.9795 
+F-statistic:  1580 on 3 and 96 DF,  p-value: < 2.2e-16
+	\end{outputR}
+	
+	\begin{codiceR}{}
+# Sicuramente con un Adjusted R-squared: 0.9797 del polinomio di secondo grado andiamo
+# sul sicuro, ma per averne la prova possiamo (scartando la sola potenza) confrontare
+# le regressioni con un grafico dei residui (anche se già si vede che il terzo grado
+# non è segnificativo):
+lm1 <- add_residuals(df, lm(y ~ poly(x, 2), data = df))
+lm2 <- add_residuals(df, lm(y ~ poly(x, 3), data = df))
+
+lm1 %>%
+  ggplot(aes(x = x)) +
+  geom_point(aes(y = resid), color = 'red') +
+  geom_point(aes(y = lm2$resid), color = 'blue')
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_lm_resid}
+			\captionof{figure}{Residui delle regressioni a confronto.}
+			\label{fig:fig_es_lm_resid}
+		\end{center}
+	\end{plotR}
+	
+	\begin{codiceR}{}
+# Confrontando i punti sembrerebbe non esserci una vera differenza, pertanto prendiamo
+# quello con l'R^2 maggiore, ovvero il polinomio di secondo grado.
+# Plottiamo il modello regredito per vedere ad occhio se combacia con la distribuzione
+# dei punti, inoltre aggiungiamo sia la banda di confidenza che quella di predizione:
+df <- add_predictions(df, lm(y ~ poly(x, 2), data = df))
+df <- add_residuals(df, lm(y ~ poly(x, 2), data = df))
+df_c <- add_predictions(df, lm(y ~ poly(x, 2), data = df), interval="confidence")
+df_p <- add_predictions(df, lm(y ~ poly(x, 2), data = df), interval="prediction")
+
+df %>%
+  ggplot(aes(x = x)) +
+  geom_point(aes(y = y)) +
+  geom_line(aes(y = pred), color = 'red') +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), data = df_c, alpha = 1/3, color = 'blue') +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), data = df_p, alpha = 1/3, color = 'green')
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_lm_model}
+			\captionof{figure}{Modello regredito.}
+			\label{fig:fig_es_lm_model}
+		\end{center}
+	\end{plotR}
+	
+	\begin{codiceR}{}
+# Il grafico sembra fittare bene i punti, per finire grafichiamo i residui su un
+# istogramma per verificare la normalità dei residui:
+df %>%
+  ggplot(aes(x = resid)) + # Mi interessano i residui
+  geom_histogram(aes(y = after_stat(density)), bins = nclass.Sturges(df$x)) + # Per densità
+  geom_function( # Visualizzo la funzione dnorm come confronto
+    fun = dnorm,
+    args = list(mean = mean(df$resid), sd = sd(df$resid)), # Caratteristiche dalla regressione
+    color = 'red'
+  )
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_lm_isto}
+			\captionof{figure}{Istogramma dei residui per verificarne la normalità.}
+			\label{fig:fig_es_lm_isto}
+		\end{center}
+	\end{plotR}
+	
+\end{esempio}
+
+\subsubsection{Prima prova intermedia 2026/27 domanda 5}
+\begin{esempio}
+	Caricare il file dataset.csv disponibile nella directory di lavoro dell’interprete R di Moodle.
+	Il dataset contiene una serie di misure della variabile f in funzione del tempo t. Identificare	il modello lineare più adatto per la regressione. Usare il modello per predire il valore di f quando t vale 15 e 30. Il codice deve stampare esclusivamente una tabella con il due valori predetti e i corrispondenti limiti della banda di confidenza al 95\%, così come ottenuti da predict().
+	Produrre anche un grafico che riporti assieme, confrontandoli, i residui per un modello lineare di primo grado e per il modello da voi adottato, se differente. I residui devono essere visualizzati come punti e le due serie identificate con colori differenti.
+	NOTA: sul PC in uso il file dataset.csv può essere scaricato qui: https://esamionline.unitn.it/course/view.php?id=2954
+	
+	\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Carico il file
+df <- read.csv('dataset.csv', header = T)
+
+# Il testo dice esplicitamente di usare un modello lineare e non un altro tipo,
+# come ad esempio ai minimi quadrati.
+# Per capire quale polinomio usare, prima di tutto è utile creare un grafico in modo da
+# visualizzare i punti con cui si ha a che fare per farsi un idea.
+
+df %>%
+  ggplot(aes(x = t, y = f)) +
+  geom_point()
+
+# Da questo grafico vediamo che sicuramente non è una retta. Pertanto possiamo provare a fare
+# qualche ipotesi su quale potenza possa essere la migliore che descriva questo andamento.
+# Ad occhio si può provare con una potenza 0.5 e con un polinomio di secondo grado.
+
+summary(lm(f ~ I(t^0.5), data = df))
+summary(lm(f ~ poly(t, 2), data = df))
+	\end{codiceR}
+	
+	\begin{outputR}
+Call:
+lm(formula = f ~ I(t^0.5), data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.15401 -0.33173 -0.04196  0.29877  1.20281 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept) -0.25891    0.13470  -1.922   0.0575 .  
+I(t^0.5)     5.36639    0.06024  89.086   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.4589 on 98 degrees of freedom
+Multiple R-squared:  0.9878,	Adjusted R-squared:  0.9877 
+F-statistic:  7936 on 1 and 98 DF,  p-value: < 2.2e-16
+
+
+Call:
+lm(formula = f ~ poly(t, 2), data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-2.08417 -0.27951 -0.02171  0.37184  1.38541 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 11.02267    0.05685  193.88   <2e-16 ***
+poly(t, 2)1 40.23523    0.56854   70.77   <2e-16 ***
+poly(t, 2)2 -6.48590    0.56854  -11.41   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.5685 on 97 degrees of freedom
+Multiple R-squared:  0.9815,	Adjusted R-squared:  0.9811 
+F-statistic:  2569 on 2 and 97 DF,  p-value: < 2.2e-16
+	\end{outputR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_esame5_data}
+			\captionof{figure}{Controllo visivo iniziale.}
+			\label{fig:fig_es_esame5_data}
+		\end{center}
+	\end{plotR}
+	
+	\begin{codiceR}{}
+# Dai due risultati di R^2 (Adjusted) possiamo individuare che tra i due il migliore è il modello
+# con la potenza 0.5, anche se per poco.
+# Per essere proprio sicuri che non andiamo a under-fittare o over-fittare plottiamo i residui.
+
+df.lm1 <- lm(f ~ I(t^0.5), data = df)
+df.lm1 <- df %>% add_predictions(df.lm1) %>% add_residuals(df.lm1)
+
+df.lm2 <- lm(f ~ poly(t, 2), data = df)
+df.lm2 <- df %>% add_predictions(df.lm2) %>% add_residuals(df.lm2)
+
+df.lm1 %>%
+  ggplot(aes(x = t)) + 
+  geom_point(aes(y = resid), color = 'red') +
+  geom_point(aes(y = df.lm2$resid), color = 'blue')
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_esame5_resid}
+			\captionof{figure}{Confronto dei residui delle regressioni.}
+			\label{fig:fig_es_esame5_resid}
+		\end{center}
+	\end{plotR}
+	
+	\begin{codiceR}{}
+# Da qua notiamo che i puntini rossi, quindi la regressione con potenza 0.5, non hanno un pattern a
+# differenza di quelli blu che hanno dei punti critici (max e min).
+# Con questa dobbiamo per certo scartare il polinomio per proseguire con la potenza 0.5.
+# Dobbiamo comunque controllare che la regressione sia coerente con il campione iniziale,
+# pertanto facciamo un grafico.
+
+df.lm1 %>%
+  ggplot(aes(x = t)) +
+  geom_point(aes(y = f)) +
+  geom_line(aes(y = pred), color = 'red')
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_esame5_lm}
+			\captionof{figure}{Verifica visiva di correttezza della regressione scelta.}
+			\label{fig:fig_es_esame5_lm}
+		\end{center}
+	\end{plotR}
+	
+	\begin{codiceR}{}
+# Il grafico (ad occhio) segue perfettamente il campione, pertanto abbiamo trovato il modelllo
+# lineare corretto.
+# Adesso, usando la regressione scelta, dobbiamo trovare il valore di f quando t vale 15 e 30.
+
+predict(lm(f ~ I(t^0.5), data = df), tibble(t = c(15, 30)), interval = 'conf')
+
+# Infine mostriamo i residui per un modello lineare di primo grado e per il modello da noi adottato.
+# Questo è qualcosa che abbiamo praticamente fatto prima, quindi ricicliamo la variabile df.lm2
+# dandogli però una regressione lineare di primo grado.
+
+df.lm2 <- lm(f ~ t, data = df)
+df.lm2 <- df %>% add_predictions(df.lm2) %>% add_residuals(df.lm2)
+
+df.lm1 %>%
+  ggplot(aes(x = t)) + 
+  geom_point(aes(y = resid), color = 'red') +
+  geom_point(aes(y = df.lm2$resid), color = 'blue')
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_esame5_resid2}
+			\captionof{figure}{Verifica residui: modello scelto vs modello grado 1.}
+			\label{fig:fig_es_esame5_resid2}
+		\end{center}
+	\end{plotR}
+	
+	Qualcuno magari si chiederà, guardando la soluzione data dal prof, "perché il suo modello di regressione è $t+I(t\textasciicircum0.5)-1$?"
+	Non si sa, o meglio, sono con cose che non ha mai fatto vedere a lezione, tipo:
+		\begin{itemize}
+			\item -1 toglie l'intercetta (boh mai visto).
+			\item Quando si toglie l'intercetta la curva viene bloccata in $(0,0)$ ma i residui iniziano a mostrare una leggera deriva lineare al crescere di t.
+			\item Per correggere la deriva lineare nei residui dopo aver tolto l'intercetta, si aggiunge il termine di primo grado t.
+		\end{itemize}
+	Ma tranquilli che Gemini dice: "Se la notazione non l'avete vista a lezione, è completamente corretto e in linea con il programma il tuo risultato".
+	\end{esempio}
+	
+\subsubsection{Regressione ai minimi quadrati}
+	\begin{esempio}
+		Prendiamo in considerazione un campione di $N = 100$ misure che segue l'andamento ($\in[-10, 10]$):
+		\[
+		f(t) = 
+		\begin{cases} 
+			\text{bias} & \text{se } t < t_0 \\
+			at^2 + bt + c & \text{se } t \ge t_0 
+		\end{cases}
+		\qquad \text{con } 
+		\begin{cases}
+			b = -2at_0 \\
+			c = \text{bias} + at_0^2
+		\end{cases}
+		\]
+		con $\epsilon_i \sim \mathcal{N}(0, \sigma^2)$ che sporca la lettura.
+		Determinare il modello di regressione migliore (senza conoscere la funzione definita a tratti).
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+set.seed(1)
+
+# Creazione del campione in base alla funzione:
+f <- function(t, t0 = 0, bias = 0, a = 1){
+  b <- -2 * a * t0
+  c <- bias + a * t0^2
+  y <- a*t^2 + b*t + c
+  return(ifelse(t < t0, bias, y))
+}
+
+# Creazione del campione di 100 punti
+df <- tibble(
+  t = seq(-10, 10, length.out = 100),
+  fn = f(t, 2.5, 3, 1),
+  f = fn + rnorm(length(t), 0, 2)
+)
+
+# Da qui in poi facciamo finta di non conoscere la funzione.
+# Per prima cosa plottiamo i punti per capire quale tipo di regressione
+# dobbiamo utilizzare:
+df %>%
+  ggplot(aes(x = t, y = f)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_nls}
+				\captionof{figure}{Visualizzazione iniziale del campione.}
+				\label{fig:fig_es_nls}
+			\end{center}
+		\end{plotR}
+		
+		Dal grafico notiamo che c'è una parte iniziale che sembrerebbe essere una linea retta orizzontale e dopo un certo tempo $t$, questa funzione
+		diventa un polinomio probabilmente di secondo grado. Quindi da questa prima parte possiamo già escludere la regressione lineare per sostituirla con una non lineare.
+		
+		Quindi la parte iniziale, fino ad un tempo che chiamiamo $t0$, è (in gergo tecnico) un bias. Dopo il tempo $t0$ abbiamo (presupponiamo) un arco di parabola, quindi un qualcosa $at^2 + bt + c$.
+		
+		In geometria analitica, una parabola con vertice in $(t0, bias)$ si scrive direttamente in forma canonica come: $f(t) = bias + a(t - t0)^2$
+		Quindi possiamo o scrivere in R: $bias + a*(t - t0)^2$ oppure se non si conosce la forma canonica: $bias + b*(t - t0) + a*(t - t0)^2$
+		
+		Se però usiamo la secondo formula, quella con anche il parametro b, il codice da errore.
+		Non includiamo il termine lineare $b*(t - t0)$ per due motivi:
+		\begin{itemize}
+			\item Geometrico: dal grafico si osserva che la curva non ha uno spigolo vivo in $t0$, ma parte con tangente orizzontale (raccordo liscio). Di conseguenza, il punto $(t0, bias)$ coincide con il vertice della parabola, la cui equazione canonica è semplicemente bias + $a*(t - t0)^2$ (con termine lineare nullo).
+			\item Numerico: lasciare liberi sia $t0$ che $b$ rende il modello ridondante (spostare $t0$ o variare $b$ produce variazioni quasi identiche sulla curva). Questo impedisce a \texttt{nls()} di stimare separatamente i due effetti, mandando in errore l'algoritmo (singular gradient matrix).
+		\end{itemize}
+		\begin{codiceR}{}
+df.nls <- nls(
+  # L'output f dipende quindi da bias se t<t0, altrimenti da un polinomio di secondo grado.
+  formula = f ~ ifelse(t < t0, bias, bias + a*(t - t0)^2),
+  # nls() non usa la sintassi di Wilkinson-Rogers come lm(), ma valuta il lato destro della ~
+  # come una normale espressione aritmetica.
+  # Qui +, *, / e ^ hanno il loro significato algebrico standard (non serve l'identità I()
+  # per la potenza ^).
+  data = df,
+  # Dobbiamo dare una lista di parametri iniziali che pensiamo possano essere corretti, poi
+  # comuqnue l'output di nls() ci aiuterà nel trovare i veri parametri della regressione.
+  start = list(t0 = 2, bias = 3, a = 1)
+)
+summary(df.nls)
+		\end{codiceR}
+		
+		\begin{outputR}
+Formula: f ~ ifelse(t < t0, bias, bias + a * (t - t0)^2)
+
+Parameters:
+     Estimate Std. Error t value Pr(>|t|)    
+t0    2.50571    0.14758   16.98   <2e-16 ***
+bias  3.25779    0.22222   14.66   <2e-16 ***
+a     0.99672    0.04765   20.92   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 1.813 on 97 degrees of freedom
+
+Number of iterations to convergence: 4 
+Achieved convergence tolerance: 3.582e-07
+		\end{outputR}
+		
+		L'algoritmo è arrivato a soluzione in sole 4 iterazioni e tutti e tre i parametri $(t0, bias, a)$ sono altamente significativi. L'errore standard dei residui $(1.813)$ è in linea con la dispersione dei punti intorno alla curva, ma da solo non garantisce che la forma funzionale scelta sia quella giusta (potremmo avere una curva sistematicamente sbagliata con residui piccoli).
+		
+		\begin{codiceR}{}
+# Prima di poter usare la regressione per le predizioni, dobbiamo verificare la normalità
+# dei residui (come si fa anche per i modelli linerari):
+df <- df %>%
+  add_predictions(df.nls) %>%
+  add_residuals(df.nls)
+
+df %>%
+  ggplot(aes(x = t, y = resid)) +
+  geom_point()
+
+df %>%
+  ggplot(aes(sample = resid)) +
+  stat_qq() +
+  stat_qq_line(color = 'red')
+
+shapiro.test(df$resid)
+
+# Da questi grafici (+ test di Sahpiro) abbiamo verificato che i residui non hanno trend,
+# sono omoschedastici e sono normali. Quindi possiamo usare questa regressione per predirre.
+		\end{codiceR}
+		
+		\begin{outputR}
+	Shapiro-Wilk normality test
+
+data:  df$resid
+W = 0.99602, p-value = 0.9932
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_nls_resid}
+				\captionof{figure}{Grafico dei residui per verifica di trend.}
+				\label{fig:fig_es_nls_resid}
+			\end{center}
+			\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_nls_qq}
+			\captionof{figure}{Grafico Q-Q dei residui per verifica di normalità.}
+			\label{fig:fig_es_nls_qq}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+\subsubsection{Regressione ai minimi quadrati}
+	\begin{esempio}
+		Durante una prova di caratterizzazione termica di un componente elettronico dissipato in aria ambiente ($T_{\text{amb}}$ costante), viene registrata la temperatura $T$ (in °C) in funzione del tempo $t$ (in secondi).
+		Richieste:
+		\begin{itemize}
+			\item Adatta il modello non lineare ai minimi quadrati con nls() e verifica la significatività dei parametri stimati.
+			\item Esegui l'analisi dei residui per validare il modello.
+			\item Sovrapponi la curva regredita ai dati sperimentali e calcola la temperatura prevista a $t = 50\text{ s}$.
+		\end{itemize}
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+set.seed(42)
+df <- tibble(
+  t = seq(0, 130, length.out = 80),
+  T_real = 22 + 63 * exp(-t / 28),
+  Temp = T_real + rnorm(length(t), mean = 0, sd = 1.2)
+) %>%
+  select(t, Temp)
+
+# Plottiamo i punti per cercare di capire con cosa stiamo lavorando:
+df %>%
+  ggplot(aes(x = t, y = Temp)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_nls2}
+				\captionof{figure}{Visualizzazione iniziale del campione.}
+				\label{fig:fig_es_nls2}
+			\end{center}
+		\end{plotR}
+		
+		Dal grafico notiamo un andamento che potrebbe essere uno di questi:
+		\begin{itemize}
+			\item iperbolico: $1/x$
+			\item esponenziale negativo: $e^{-x}$
+			\item potenza negativa: $x^{-n}$
+			\end{itemize}
+		
+		Guardando il comportamento notiamo che:
+		\begin{itemize}
+			\item all'estremo destro abbiamo un asintoto ad una altezza di circa 22
+			\item all'estremo sinistro non abbiamo un asintoto ma partiamo da un valore finito
+			\item scende in modo monotono
+		\end{itemize}
+		
+		Visto che all'estremo sinistro non abbiamo un asintoto verticale, possiamo scartare subito la potenza negativa, e quindi anche l'iperbole dato che è un caso particolare della potenza negativa.
+		Dato che c'è un asintoto orizzontale, ci sarà di sicuro una parte costante:
+		$$y(t) = a + g(t)$$
+		dove a è l'asintoto e g(t) è la funzione che tende a 0 per t che tende ad infinito.
+		Pertanto l'unica funzione che puòesprimere questo andamento è l'esponenziale negativo:
+		$$g(t) = b * e^{-t/\tau}$$
+		
+		Per trovare i parametri a, b e $\tau$ guardiamo il grafico:
+		\begin{itemize}
+			\item a è l'asintoto orizzontale, quindi a = 22 (circa)
+			\item per trovare b, valutiamo la funzione in t = 0:\\$y(0) = a+b*e^0 = a+b$\\85 = 22+b quindi b = 63
+			\item per tau, valutiamo quando t = $\tau$:\\$y(\tau) = a+b*e^{-1}$\\$y(\tau) = 22 + 0.37 * 63 = 45.3$\\Sul grafico cerchiamo (circa) quando Temp è 45, ovvero $t = 25$.
+		\end{itemize}
+		Quindi i parametri iniziali saranno \texttt{list(a = 22, b = 63, tau = 25)}.
+		
+		\begin{codiceR}{}
+# Quindi proviamo a creare una regressione:
+df.nls <- nls(
+  formula = Temp ~ a + b*exp(-t/tau),
+  data = df,
+  start = list(a = 22, b = 63, tau = 25)
+)
+summary(df.nls)
+		\end{codiceR}
+		
+		\begin{outputR}
+Formula: Temp ~ a + b * exp(-t/tau)
+
+Parameters:
+    Estimate Std. Error t value Pr(>|t|)    
+a    22.2022     0.2887   76.91   <2e-16 ***
+b    63.9655     0.5975  107.06   <2e-16 ***
+tau  27.1602     0.5727   47.42   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 1.278 on 77 degrees of freedom
+
+Number of iterations to convergence: 3 
+Achieved convergence tolerance: 6.753e-07
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Il summary ci dice che tutti i parametri sono estremamente significativi, l'algoritmo è
+# riuscito a trovare la regressioen in sole 3 iterazioni e la RSE è piccola.
+# Per sicurezza guardiamo i residui per evitare trend:
+df <- df %>%
+  add_predictions(df.nls) %>%
+  add_residuals(df.nls)
+
+df %>%
+  ggplot(aes(x = t, y = resid)) +
+  geom_point()
+
+df %>%
+  ggplot(aes(sample = resid)) +
+  geom_qq() +
+  geom_qq_line(color = 'red')
+
+shapiro.test(df$resid)
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_nls2_resid}
+				\captionof{figure}{Grafico dei residui per verifica di trend.}
+				\label{fig:fig_es_nls2_resid}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_nls2_qq}
+				\captionof{figure}{Grafico Q-Q dei residui per verifica di normalità.}
+				\label{fig:fig_es_nls2_qq}
+			\end{center}
+		\end{plotR}
+		
+		\begin{outputR}
+	Shapiro-Wilk normality test
+
+data:  df$resid
+W = 0.9841, p-value = 0.4242
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Non ci sono trend e il grafico qq con il test di shapiro (p-value > 0.05) confermano la
+# normalità dei residui.
+# Adesso visualizziamo la regressione con i punti iniziali:
+df %>%
+  ggplot(aes(x = t)) +
+  geom_point(aes(y = Temp)) +
+  geom_line(aes(y = pred), color = 'red')
+
+# Combacia perfettamente con l'andamento del campione.
+# Facciamo una predizione a t = 50:
+predict(df.nls, tibble(t = 50))
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_nls2_model}
+				\captionof{figure}{Modello regredito.}
+				\label{fig:fig_es_nls2_model}
+			\end{center}
+		\end{plotR}
+		
+		\begin{outputR}
+[1] 32.35157
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Regressione lineare generalizzata}
+	\begin{esempio}
+		Durante una campagna di collaudo distruttivo su una serie di giunti saldati, ogni provino viene sottoposto a un'energia d'urto crescente $E$ (in $\text{J}$) registrando un esito binario: 0 se il giunto resta integro, 1 se si verifica la rottura (rottura).
+	
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+set.seed(123)
+df <- tibble(
+  energia = seq(10, 80, length.out = 100),
+  p_vera = 1 / (1 + exp(-(-6.75 + 0.15 * energia))),
+  rottura = rbinom(length(energia), size = 1, prob = p_vera)
+) %>%
+  select(energia, rottura)
+
+# Abbiamo un dataframe con l'energia e l'esito, possiamo inizialmente plottare i punti per vedere
+# con cosa abbiamo a che fare:
+df %>%
+  ggplot(aes(x = energia, y = rottura)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_glm}
+				\captionof{figure}{Visualizzazione iniziale del campione.}
+				\label{fig:fig_es_glm}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Vediamo subito che dovremo andare ad usare un modello di regressione lineare generalizzato:
+df.glm <- glm(rottura ~ energia, family = 'binomial', data = df)
+summary(df.glm)
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+glm(formula = rottura ~ energia, family = "binomial", data = df)
+
+Coefficients:
+            Estimate Std. Error z value Pr(>|z|)    
+(Intercept) -7.35731    1.48383  -4.958 7.11e-07 ***
+energia      0.16350    0.03209   5.095 3.49e-07 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 138.629  on 99  degrees of freedom
+Residual deviance:  56.087  on 98  degrees of freedom
+AIC: 60.087
+
+Number of Fisher Scoring iterations: 6
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Ovviamente ci da una forte correlazione, se l'energia è alta ovviamente i pezzi si romperanno.
+# Troviamo l'intercetta con la formula -b0/b1:
+x0 <- -coef(df.glm)[1] / coef(df.glm)[2]
+
+# Plottiamo quindi la sigmoide con i punti e l'intercetta. Per fare in modo che si possano
+# colorare i punti in base se sono falsi (positivi o negativi) o veri, possiamo aggiugnere
+# una colonna:
+df <- df %>%
+  add_predictions(df.glm, type = 'response')
+
+df <- df %>%
+  mutate(tipo = ifelse((energia < x0 & rottura) | (energia > x0 & !rottura), "red", "blue"))
+
+df %>%
+  ggplot(aes(x = energia)) +
+  geom_line(aes(y = pred), color = 'green') +
+  geom_point(aes(y = rottura), color = df$tipo) +
+  geom_vline(xintercept = x0)
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_glm_model}
+				\captionof{figure}{Modello regredito, falsi positivi e falsi negativi in rosso.}
+				\label{fig:fig_es_glm_model}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Quindi calcolo la predizione al valore di energia E = 52
+predict(df.glm, tibble(energia = 52), type = 'response')
+		\end{codiceR}
+		
+		\begin{outputR}
+[1] 0.7584995
+		\end{outputR}
+	\end{esempio}
+	
+\subsection{Bootstrap}
+
+\subsubsection{Inferenza su distribuzioni asimmetriche}
+	\begin{esempio}
+		Un dataset contiene i tempi di risposta (in millisecondi) di un server web rilevati su $n = 60$ richieste consecutive, caratterizzati da una forte asimmetria positiva (coda lunga a destra).\\
+		Dati: Simula il campione estraendo 60 valori da una distribuzione esponenziale con parametro $\lambda = 0.05$ (set.seed(42)).\\
+		Obiettivo: Stimare la mediana dei tempi di risposta della popolazione, quantificare la distorsione e l'errore standard dello stimatore e costruire un intervallo di confidenza al 95\%. Valutare infine perché un approccio inferenziale classico basato sulla normalità risulterebbe inadeguato per questo campione.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+
+set.seed(42)
+n <- 60
+x <- rexp(n, rate = 0.05) # Generazione della popolazione
+
+data.b <- boot(
+  x, # Dati in ingresso
+  statistic = \(sample, i) median(sample[i]), # Mediana per il campione i-esimo
+  R = 50000 # Numero di ricampionamenti
+)
+
+data.b$t0 # Mediana
+mean(data.b$t) - data.b$t0 # Bias (distorsione)
+sd(data.b$t) # Errore standard
+boot.ci(data.b, type = 'perc') # Intervallo di confidenza, equivalente a:
+# quantile(data.b$t, c(0.025, 0.975))
+
+# Dato che la popolazione iniziale non è distribuita come una normale simmetrica, non si può
+# utilizzare il test t di Student. Inoltre il t test si applica alla media e non alla mediana.
+		\end{codiceR}
+		
+		\begin{outputR}
+[1] 13.17212
+[1] -0.0813682
+[1] 2.700217
+
+BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 50000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = data.b, type = "perc")
+
+Intervals : 
+Level     Percentile     
+95%   ( 8.77, 22.59 )  
+Calculations and Intervals on Original Scale
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Convergenza e stabilità del ricampionamento}
+	\begin{esempio}
+		Hai a disposizione un piccolo campione di $n = 40$ misurazioni di precisione estratte da una distribuzione uniforme nell'intervallo $[5, 25]$ (set.seed(10)), e sei interessato a stimare lo scarto interquartile (IQR) della popolazione.\\
+		Obiettivo: Determinare sperimentalmente a partire da quale numero di repliche bootstrap la stima della distorsione (bias) dell'IQR si stabilizza, risultando immune dalle fluttuazioni casuali dovute alla simulazione. Rappresentare graficamente l'andamento della convergenza.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+
+set.seed(10)
+n <- 40
+x <- runif(n, 5, 25) # Generazione popolazione
+
+data <- tibble(R = NA, B = NA) # Tabella che si andrà a riempire ad ogni iterazione
+
+for(r in c(10, 50, 100, 1000, 5000, 10000, 50000, 100000, 500000)) {
+  data.b <- boot(
+    x, # Dati in ingresso
+    \(sample, i) IQR(sample[i]), # Mi interessa lo scarto interquantile
+    r
+  )
+  b <- mean(data.b$t) - data.b$t0 # Bias
+  data <- data %>% add_row(tibble_row(R = r, B = b)) # Aggiunta dati alla tibble
+}
+data <- na.omit(data)
+
+data %>% # Plot dei bias
+  ggplot(aes(x = R, y = B)) +
+  geom_point() +
+  geom_line() +
+  scale_x_log10()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_boot2_res}
+				\captionof{figure}{Residui di un numero variabile di ricampionamenti.}
+				\label{fig:fig_es_boot2_res}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+\subsubsection{Grandezze derivate ed efficienza computazionale nella regressione}
+	\begin{esempio}
+		Durante la taratura di un sensore chimico vengono raccolte $N = 80$ coppie di osservazioni $(x_i, y_i)$ tra concentrazione dell'analita $x \in [1, 15]$ e segnale elettrico $y$, secondo la relazione $y = -4.5 + 1.8x + \epsilon$, dove l'errore $\epsilon$ presenta varianza non costante lungo l'asse $x$ (ad esempio $\epsilon \sim \mathcal{N}(0, (0.5x)^2)$, con set.seed(7)).\\
+		Obiettivo: Stimare la soglia minima di rilevabilità del sensore, definita come la concentrazione $x_0$ in corrispondenza della quale il segnale medio atteso si annulla, accompagnata dal relativo intervallo di confidenza al 95\%. L'implementazione deve garantire tempi di calcolo ridotti evitando di richiamare funzioni di modellazione pesanti all'interno del ciclo di ricampionamento.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+
+set.seed(7)
+N <- 80
+
+df <- tibble( # Generazione popolazione
+  x = seq(1, 15, length.out = N),
+  y = -4.5 + 1.8*x + rnorm(N, 0, 0.5*x)
+)
+
+linfit <- function(data) {
+  df.lm <- coef(lm(y ~ x, data))
+  x0 <- -df.lm[1]/df.lm[2]
+  return(x0)
+}
+
+data.b <- boot(
+  df,
+  \(sample, i) linfit(sample[i,]),
+  50000
+)
+
+data.b$t0 # Stima di x0
+boot.ci(data.b, type = 'perc') # Intervallo di confidenza
+		\end{codiceR}
+		
+		\begin{outputR}
+(Intercept) 
+   2.139924 
+   
+BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 50000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = data.b, type = "perc")
+
+Intervals : 
+Level     Percentile     
+95%   ( 1.415,  2.716 )  
+Calculations and Intervals on Original Scale
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Regressione non lineare e inviluppo di incertezza}
+	\begin{esempio}
+		Il cedimento strutturale di un polimero sottoposto a trazione nel tempo $t \in [-5, 12]$ ($N = 100$ rilevazioni equidistanti) segue un comportamento continuo e derivabile: resta costante al valore di riposo $y_0 = 2$ fino all'istante di snervamento $t_0 = 3$, per poi crescere quadraticamente secondo la legge $y(t) = y_0 + k(t - t_0)^2$ con $k = 0.8$ (aggiungere rumore gaussiano con $\sigma = 1.5$, set.seed(99)).\\
+		Obiettivo: Stimare i tre parametri fisici del modello ($t_0, y_0, k$), ricavare i rispettivi intervalli di confidenza al 95\% senza assumere approssimazioni lineari locali e tracciare un grafico che mostri i dati sperimentali, la curva adattata e la banda complessiva di confidenza attorno alla curva lungo tutto l'intervallo temporale.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+
+set.seed(99)
+N <- 100
+
+f <- function(t, y0 = 2, t0 = 3, k = 0.8){
+  return(ifelse(t < t0, y0, y0 + k*(t-t0)^2))
+}
+
+df <- tibble(
+  t = seq(-5, 12, length.out = N),
+  yn = f(t),
+  y = yn + rnorm(N, sd = 1.5)
+)
+
+# Dopo aver generato la popolazione, vedo che devo fare una regressione non lineare, quindi
+# dobbiamo adattare il modello con nls(). Per i valori di start creiamo un grafico per stimarli:
+df %>%
+  ggplot(aes(x = t, y = y)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_boot4}
+				\captionof{figure}{Visualizzazione dati iniziali.}
+				\label{fig:fig_es_boot4}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Sia il bias (y0) che l'istante di snervamento (t0) sembrano essere di circa 2, k è difficile da
+# stimare, possiamo mettere 1.
+nls(y ~ f(t, y0, t0, k), df, list(y0 = 2, t0 = 2, k = 1))
+		\end{codiceR}
+		
+		\begin{outputR}
+Nonlinear regression model
+  model: y ~ f(t, y0, t0, k)
+   data: df
+    y0     t0      k 
+1.5729 2.9646 0.8091 
+residual sum-of-squares: 166.9
+
+Number of iterations to convergence: 4 
+Achieved convergence tolerance: 2.935e-08
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Questo ci fa vedere che i parametri inizialmente stimati sono abbastanza buoni dato che riesce
+# a risolvere la regressione in sole 4 iterazioni.
+
+# Quindi facciamo la regressione in bootstrap:
+df.b <- boot(
+  df,
+  \(sample, i) coef(nls(y ~ f(t, y0, t0, k), sample[i,], list(y0=2,t0=2,k=1))),
+  10000
+)
+
+# Estraiamo i coefficienti regrediti con le loro bande di confidenza:
+y0 <- boot.ci(df.b, type = 'perc', index = 1) # y0
+t0 <- boot.ci(df.b, type = 'perc', index = 2) # t0
+k <- boot.ci(df.b, type = 'perc', index = 3) # k
+
+# Lista con solo le bande:
+ci <- list(
+  y0 = y0$percent[4:5],
+  t0 = t0$percent[4:5],
+  k = k$percent[4:5]
+)
+# Poiché in un modello non lineare non si sa a priori quale combinazione dei limiti inferiore e
+# superiore produca la curva più alta o più bassa a un dato istante t:
+df %>%
+  rowwise() %>% # Una t alla volta
+  reframe(
+    t = t,
+    yn = yn,
+    y = y,
+    expand.grid(ci) %>% # Creo una tabella con tutte le 8 possibili combianzioni dei parametri
+      mutate(yv = f(t, y0, t0, k)) # Ne calcolo la funzione
+  ) %>% # Qui ho 800 righe (100 iniziali * 8 combinazioni)
+  summarise( # Riorganizzo i dati. Mi interessano solo gli estremi
+    yn = first(yn),
+    y = first(y),
+    ymin = min(yv),
+    ymax = max(yv),
+    .by = t
+  ) %>%
+  ggplot(aes(x = t)) +
+  geom_point(aes(y = y)) + # Popolazione
+  geom_line(aes(y = yn), color = 'red') + # Funzione iniziale (senza rumore)
+  geom_function(fun = \(x) f(x, y0$t0, t0$t0, k$t0), color = 'blue') + # Funzione regredita
+  geom_ribbon(aes(ymin = ymin, ymax = ymax), alpha = 1/3) # Intervallo di confidenza
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_boot4_model}
+				\captionof{figure}{Modello regredito con intervallo di confidenza.}
+				\label{fig:fig_es_boot4_model}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+\subsection{Misura, Incertezza e Taratura}
+
+\subsubsection{Valutazione dell'incertezza di misura (Norma GUM)}
+	\begin{esempio}
+		Durante il controllo qualità di una lavorazione al tornio CNC vengono misurati due lotti di alberi rettificati.
+		Su un primo lotto vengono eseguite $n = 12$ misurazioni ripetute del diametro $d$ mediante micrometro digitale, ottenendo i seguenti valori (in mm):
+		$$d = \langle 25.02, 24.98, 25.01, 25.00, 24.97, 25.03, 24.99, 25.01, 24.98, 25.00, 25.02, 24.99 \rangle$$
+		Calcolare la stima del diametro medio, l'incertezza standard di Tipo A, l'incertezza relativa e l'incertezza estesa al livello di confidenza del 95\%, giustificando la scelta del fattore di copertura $k$. Riportare infine il risultato completo della misura in entrambe le notazioni (standard ed estesa).
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+d <- c(25.02, 24.98, 25.01, 25.00, 24.97, 25.03, 24.99, 25.01, 24.98, 25.00, 25.02, 24.99)
+
+n <- length(d) # Numero di misurazioni
+
+d_med  <- mean(d)          # Diametro medio
+u_d    <- sd(d) / sqrt(n)  # Incertezza standard tipo A
+u_drel <- u_d / abs(d_med) # Incertezza relativa
+
+# Dato che n < 50 uso la distribuzione t di Student per calcolare l'incertezza estesa
+# (altrimenti potevo usare anche la normale)
+k      <- qt((1 - 0.95) / 2, n-1,lower.tail = FALSE) # Fattore di copertura
+U_d    <- k * u_d                                    # Incertezza estesa
+U_drel <- U_d / abs(d_med)                           # Incertezza estesa relativa
+
+cat("Standard:\n")
+cat("d =", d_med, "+-", signif(u_d, 1), "mm\n")
+cat("u_rel =", u_drel)
+cat("\n\nEstesa:\n")
+cat("d =", d_med, "+-", signif(U_d, 1), "mm\n")
+cat("u_rel =", U_drel)
+		\end{codiceR}
+		
+		\begin{outputR}
+Standard:
+d = 25 +- 0.005 mm
+u_rel = 0.0002146173
+
+Estesa:
+d = 25 +- 0.01 mm
+u_rel = 0.0004723696
+		\end{outputR}
+		
+		Su un secondo lotto, un sistema ottico in linea acquisisce $n = 120$ misure restituendo una media campionaria $\bar{d} = 25.004$ mm e una deviazione standard campionaria $s_d = 0.018$ mm. Determinare l'incertezza estesa al livello di confidenza del 99\% e spiegare se, secondo la norma GUM, è lecito ricavare il fattore di copertura dalla distribuzione normale standard.
+		
+		\begin{codiceR}{}
+# Dato che n > 50 posso usare la normale invece che la t di Students
+n     <- 120
+d_med <- 25.004
+s_d   <- 0.018
+
+k      <- qnorm((1 - 0.99) / 2, lower.tail = FALSE) # Fattore di copertura
+u_d    <- s_d / sqrt(n)                             # Incertezza standard tipo A
+u_drel <- u_d / abs(d_med)                          # Incertezza relativa
+U_d    <- k * u_d                                   # Incertezza estesa
+
+cat("Standard:\n")
+cat("d =", d_med, "+-", signif(u_d, 1), "mm\n")
+cat("u_rel =", u_drel)
+cat("\n\nEstesa:\n")
+cat("d =", d_med, "+-", signif(U_d, 1), "mm\n")
+cat("u_rel =", U_drel)
+		\end{codiceR}
+		
+		\begin{outputR}
+Standard:
+d = 25.004 +- 0.002 mm
+u_rel = 6.571619e-05
+
+Estesa:
+d = 25.004 +- 0.004 mm
+u_rel = 0.0004723696
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Taratura statica, inversione della caratteristica e bootstrap}
+	\begin{esempio}
+		Un trasduttore di pressione presenta una caratteristica statica teorica descritta dalla relazione: $$V = V_0 + k\sqrt{P}$$ dove $P$ è la pressione applicata in bar e $V$ è la tensione in uscita in V. Durante la campagna di taratura vengono acquisite $N = 20$ coppie di valori $(P_i, V_i)$.
+		Si richiede di:
+		\begin{itemize}
+			\item Identificare i parametri $V_0$ e $k$ della caratteristica statica mediante regressione lineare e verificare l'adeguatezza del modello tramite analisi dei residui.
+			\item Durante l'impiego ordinario lo strumento restituisce una tensione $V_{mis} = 3.60$ V. Ricavare la stima della pressione misurata $P_{mis}$ invertendo la caratteristica statica tarata.
+			\item Stimare l'intervallo di confidenza al 95\% sulla pressione $P_{mis}$ mediante tecnica bootstrap non-parametrica ($R = 10000$ repliche, metodo dei percentili).
+		\end{itemize}
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+
+df <- tibble(
+  P = c(0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0,
+        9.5, 10.0),
+  V = c(1.39, 1.75, 2.08, 2.31, 2.55, 2.72, 2.94, 3.08, 3.25, 3.41, 3.54, 3.68, 3.83, 3.92, 4.08,
+        4.19, 4.30, 4.44, 4.52, 4.65)
+)
+
+# Plot iniziale per capire con cosa abbiamo a che fare
+df %>%
+  ggplot(aes(x = P, y = V)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_misura2_punti}
+				\captionof{figure}{Visualizzazione punti misurati.}
+				\label{fig:fig_es_misura2_punti}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Dato che ci viene già data la formula con la radice, usiamo: 
+summary(lm(V ~ sqrt(P), df))
+# Alto R^2.
+
+# Quindi controlliamo i residui:
+add_residuals(df, lm(V ~ sqrt(P), df)) %>%
+  ggplot(aes(x = P, y = resid)) +
+  geom_point()
+# Giustamente non ha trend evidenti.
+
+add_residuals(df, lm(V ~ sqrt(P), df))$resid %>%
+  shapiro.test()
+# p-value > 0.05 quindi i residui sono anche normali
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+lm(formula = V ~ sqrt(P), data = df)
+
+Residuals:
+      Min        1Q    Median        3Q       Max 
+-0.028810 -0.008989 -0.002220  0.012156  0.021443 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 0.440444   0.010374   42.45   <2e-16 ***
+sqrt(P)     1.326038   0.004528  292.87   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.01427 on 18 degrees of freedom
+Multiple R-squared:  0.9998,	Adjusted R-squared:  0.9998 
+F-statistic: 8.577e+04 on 1 and 18 DF,  p-value: < 2.2e-16
+
+
+Shapiro-Wilk normality test
+
+data:  .
+W = 0.96182, p-value = 0.5809
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_misura2_resid}
+				\captionof{figure}{Residui della regressione.}
+				\label{fig:fig_es_misura2_resid}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+df.lm <- lm(V ~ sqrt(P), df)
+
+# Il modello contiene già i due coefficienti che ci interessano:
+V_0 <- coef(df.lm)[1]
+k <- coef(df.lm)[2]
+
+V_mis <- 3.6
+# Formula inversa:
+P_mis <- ((V_mis - V_0) / k)^2
+
+# Usando il bootstrap, troviamo l'intervallo di confidenza al 95% sulla pressione
+linfit <- function(data) {
+  b <- coef(lm(V ~ sqrt(P), data))
+  P_mis <- ((V_mis - b[1]) / b[2])^2 # ((V_mis - V_0) / k)^2
+  return(P_mis)
+}
+
+df.b <- boot(
+  df,
+  \(sample, i) linfit(sample[i,]),
+  R = 10000
+)
+
+boot.ci(df.b, type = 'perc')
+		\end{codiceR}
+		
+		\begin{outputR}
+BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 10000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = df.b, type = "perc")
+
+Intervals : 
+Level     Percentile     
+95%   ( 5.656,  5.702 )  
+Calculations and Intervals on Original Scale
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Ingressi modificanti e diagnostica del processo di taratura}
+	\begin{esempio}
+		Si consideri una cella di carico caratterizzata dal modello fisico: $$V = V_0 + K(T) \cdot F + \epsilon$$
+		dove $V_0 = 0.50$ V è l'offset a vuoto, $F$ è la forza applicata in N, $\epsilon\sim\mathcal{N}(0, 0.04^2)$ V è il rumore di misura e la sensibilità dipende dalla temperatura ambiente $T$ (in °C) secondo la legge: $$K(T) = 0.02 \cdot \big[1 + 0.015\,(T - 20)\big]$$%\ \frac{\text{V}}{\text{N}}
+		Simulare in R una campagna di taratura composta da $N = 60$ prove eseguite a intervalli regolari nell'arco di $t \in [0, 6]$ ore applicando forze $F$ equispaziate tra 10 N e 100 N in ordine casuale, sapendo che all'istante $t_0 = 3$ h il sistema di climatizzazione del laboratorio si guasta e la temperatura inizia a salire secondo: $$T(t) = \begin{cases} 20^\circ\text{C} & \text{se } t < 3\text{ h} \\ 20 + 10\left(1 - e^{-(t - 3)/1}\right)\ ^\circ\text{C} & \text{se } t \ge 3\text{ h} \end{cases}$$
+		Assumendo che l'operatore non abbia registrato la temperatura ma disponga soltanto di timestamp t, forza F e tensione V:
+		\begin{itemize}
+			\item Eseguire una regressione lineare $V \sim F$ sull'intero dataset e mostrare come l'analisi dei residui (in funzione di $F$ e in funzione di $t$) consenta di rilevare la presenza di un ingresso modificante non controllato.
+			\item Isolare il sottoinsieme di misure raccolte in condizioni termiche nominali (20°C), ripetere la taratura e verificare tramite analisi dei residui la correttezza della caratteristica statica così ottenuta.
+		\end{itemize}
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+set.seed(1)
+
+# Definiamo i parametri costanti:
+init <- tibble(
+  N = 60, # N° di prove
+  t_0 = 3, # ore
+  V_0 = 0.5 # V
+)
+
+# Ricreiamo le formule come ci sono state date:
+K <- function(Temp) 0.02*(1+0.015*(Temp-20)) # V/N
+
+T <- function(t) ifelse(t<init$t_0, 20, 20+10*(1-exp(-(t-3)/1))) # °C
+
+# Eseguiamo le misurazioni con campionamento casuale della forza
+df <- tibble(
+  t = seq(0, 6, length.out = init$N), # Ore
+  F = sample(seq(10, 100, length.out = init$N)), # N
+  Temp = T(t), # °C
+  V = init$V_0 + K(Temp) * F + rnorm(init$N, 0, 0.04) # V
+)
+
+# Regressione lineare:
+df %>%
+  ggplot(aes(x = F, y = V, color = df$t)) +
+  geom_point() +
+  scale_color_viridis_c()
+
+add_residuals(df, lm(V ~ F, df)) %>%
+  ggplot(aes(x = t, y = resid)) +
+  geom_point()
+
+# Si nota sia dalla diversa colorazione di punti, sia dai residui (che effettivamente
+# quantificano), che dopo 3 ore è successo qualcosa.
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_misura3_punti}
+				\captionof{figure}{Visualizzazione dei punti misurati.}
+				\label{fig:fig_es_misura3_punti}
+			\end{center}
+			\begin{center}
+			\includegraphics[width=0.75\linewidth]{fig_es_misura3_resid1}
+			\captionof{figure}{Residui della regressione.}
+			\label{fig:fig_es_misura3_resid1}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Estraggo solo i valori con t fino a 3:
+df.clean <- df %>%
+  filter(t < 3)
+
+# Ripeto la regressione controllando i residui:
+add_residuals(df.clean, lm(V ~ F, df.clean)) %>%
+  ggplot(aes(x = t, y = resid)) +
+  geom_point()
+
+# Non ci sono trend.
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_misura3_resid2}
+				\captionof{figure}{Residui della regressione con punti fino a 3 ore.}
+				\label{fig:fig_es_misura3_resid2}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+\subsubsection{Propagazione dell'incertezza (metodo analitico vs Monte Carlo)}
+	\begin{esempio}
+		La potenza elettrica dissipata su un resistore è espressa dalla relazione: $$P = \frac{V^2}{R}$$
+		Da specifiche tecniche e misure preliminari su due grandezze d'ingresso statisticamente indipendenti è noto che:
+		\begin{itemize}
+			\item la tensione di alimentazione $V$ segue una distribuzione normale con media $\bar{V} = 24.0$ V e incertezza standard $u_V = 0.15$ V;
+			\item la resistenza elettrica $R$ presenta media $\bar{R} = 100.0$ Ohm e incertezza standard $u_R = 0.8$ Ohm, ma a causa dell'autoriscaldamento segue una distribuzione asimmetrica a destra modellabile traslando e riscalando una variabile aleatoria $X$ distribuita secondo una $\chi^2$ con $\nu = 6$ gradi di libertà: $$R = \bar{R} + u_R \cdot \frac{X - E[X]}{\sqrt{\operatorname{Var}(X)}}$$
+		\end{itemize}
+		Si richiede di:
+		\begin{itemize}
+			\item Calcolare per via analitica tramite la Legge di Propagazione dell'Incertezza (LPI) i coefficienti di sensibilità, l'incertezza standard combinata $u_P$ e stabilire quale tra $V$ e $R$ fornisce il contributo dominante all'incertezza totale. Riportare la misura finale della potenza secondo la norma GUM.
+			\item Eseguire una simulazione Monte Carlo con $N = 20000$ estrazioni per stimare valore atteso, incertezza standard e intervallo di confidenza al 95\% della potenza $P$. Verificare infine tramite grafico Q-Q e test di normalità se la distribuzione risultante di $P$ possa essere considerata normale.
+		\end{itemize}
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+V <- 24
+R <- 100
+
+u_V <- 0.15
+u_R <- 0.8
+
+# Coefficienti di sensibliltà:
+# La derivata parziale di P rispetto a V è 2V/R
+c_V <- (2*V)/R
+# La derivata parziale di P rispetto a R è -(V^2)/(R^2)
+c_R <- -(V^2)/(R^2)
+
+# Incertezza standard combinata sulla potenza
+u_P <- sqrt(c_V^2 * u_V^2 + c_R^2 * u_R^2)
+
+cat('P =', (V^2)/R, '+-', signif(u_P, 1), 'W\n')
+
+cat('(c_V * u_V)^2 =', (c_V*u_V)^2, 'W^2\n')
+cat('(c_R * u_R)^2 =', (c_R*u_R)^2, 'W^2')
+		\end{codiceR}
+		
+		\begin{outputR}
+P = 5.76 +- 0.09 W
+(c_V * u_V)^2 = 0.005184 W^2
+(c_R * u_R)^2 = 0.002123366 W^2
+		\end{outputR}
+		
+		\begin{codiceR}{}
+set.seed(1)
+N <- 20000
+nu <- 6
+
+X <- rchisq(N, 6)
+
+df <- tibble(
+  V = rnorm(N, 24, u_V),
+  R = 100 + u_R*((X-nu)/sqrt(2*nu))
+)
+
+df$P <- (df$V^2)/df$R
+
+df %>%
+  ggplot(aes(sample = P)) +
+  geom_qq() +
+  geom_qq_line(color = 'red')
+
+shapiro.test(sample(df$P, 5000))
+# p-value < 0.5 quindi estraggo l'intervallo di confidenza con i quantili (e non con +-1.96*u_P)
+
+mean(df$P)
+sd(df$P)
+quantile(df$P, probs = c(0.025, 0.975))
+		\end{codiceR}
+		
+		\begin{outputR}
+	Shapiro-Wilk normality test
+
+data:  sample(df$P, 5000)
+W = 0.99899, p-value = 0.004269
+
+[1] 5.758881
+[1] 0.08599831
+2.5%    97.5% 
+5.584066 5.921710 
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_misura4_qq}
+				\captionof{figure}{Grafico Q-Q dei residui.}
+				\label{fig:fig_es_misura4_qq}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+
+\subsection{Altri esempi generali / come usare R}
+
+\subsubsection{Prima prova intermedia 2026/27 domanda 1}
+	\begin{esempio}
+		Il file diet.dat, già disponibile nella cartella di lavoro dell’istanza R Moodle, contiene dati sul tempo di coagulazione cTime del sangue di ratti nutriti con 4 differenti diete diet. Verificare se la dieta ha un effetto significativo sul tempo di coagulazione del sangue: il
+		codice deve mostrare esclusivamente la tabella ANOVA corretta. Indagare le singole differenze mediante un test di Tukey e caricare il grafico nel modulo Restituzione grafici.
+		Attenzione:
+		\begin{itemize}
+			\item Nell’istanza Moodle, il file diet.dat è già disponibile nella cartella di lavoro.
+			\item Per caricare i file in Positron sul PC in uso il file diet.dat è disponibile via \texttt{adas.utils::examples\_url("diet.dat", show\_col\_types=F) \%>\% read.table(header=T)}
+		\end{itemize}
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Verificare se diet ha un effetto significativo su cTime.
+# Esplicitamente viene richiesto ANOVA.
+
+# Estraggo i dati
+df <- examples_url("diet.dat") %>% read.table(header=TRUE)
+
+summary(aov(cTime ~ diet, data = df))
+
+# Questo torna la tabella ANOVA completa che ci dice che
+# la dieta è altamente significativa per quanto riguarda
+# il tempo di coagulazione del sangue.
+
+# Adesso dobbiamo indagare le singole differenze tramite Tukey.
+# Dato che il comando per generare il grafico di Tukey è ggTukey,
+# ma questo non ha un buon help, usiamo quindi:
+# methods(ggTukey) che ci torna ggTukey.data.frame
+# args(adas.utils:::ggTukey.data.frame) che ci torna:
+# function(obj, formula, which = 1, splt = NULL, ...)
+# Quindi dobbiamo inserire il df, la formula, e splt per vedere le singole differenze.
+
+df %>%
+  ggTukey(cTime ~ diet)
+		\end{codiceR}
+		
+		\begin{outputR}
+            Df Sum Sq Mean Sq F value   Pr(>F)    
+diet         3    228    76.0   13.57 4.66e-05 ***
+Residuals   20    112     5.6                     
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Prima prova intermedia 2026/27 domanda 2}
+	\begin{esempio}
+		Creare una funzione (con nome e argomenti come da box precompilato) che restituisce le prime n massime differenze assolute di un vettore di osservazioni (ricordarsi il criterio di Chauvenet e il test di Grubb). Per prime n si intende le più grandi.
+		
+		\begin{codiceR}{}
+# Si parte da max_diff <- function(x, n=2)
+# Ci chiede le prime n massime differenze assolute.
+# Ricordandoci il criterio Chauvenet:
+# z = abs(x - mean(x)) / sd(x)
+
+max_diff <- function(x, n=2) {
+  z = abs(x - mean(x)) / sd(x)
+
+  # Ritornare le prime n
+  return(sort(z, decreasing = T)[1:n])
+}
+		\end{codiceR}
+	\end{esempio}
+	
+\subsubsection{Prima prova intermedia 2026/27 domanda 3}
+	\begin{esempio}
+		Il data frame mtcars (già disponibile in R) riporta nella colonna qsec il tempo di accelerazione da fermo sul quarto di miglio. Identificare e rimuovere un eventuale anomalia e ritornare solamente la colonna risultante come vettore, ordinato in ordine decrescente.
+		Per identificare l’anomalia, assumere una soglia del p-value pari al 5\%. ATTENZIONE: la libreria outliers deve essere caricata esplicitamente.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(outliers)
+
+# Nella richiesta ci chiedono di usare solo la colonna qsec del dataframe mtcars,
+# quindi tutte le altre le possiamo eliminare.
+
+df <- mtcars %>%
+  pull(qsec) # Non uso select dato che mi darebbe un df ma mi serve un vettore.
+
+# Ci chiedono di togliere un eventuale outlier, pertanto facciamo un test di Grubbs
+# (non ha senso fare Chauvenet perché dovremmo crearci la funzione intera).
+
+grubbs.test(df)
+		\end{codiceR}
+		
+		\begin{outputR}
+	Grubbs test for one outlier
+
+data:  df
+G = 2.82675, U = 0.73393, p-value = 0.04021
+alternative hypothesis: highest value 22.9 is an outlier
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Questo torna un p.value < 0.5 quindi c'è un outlier,
+# possiamo automatizzare il processo di scarto degli outlier:
+
+while(grubbs.test(df)$p.value < 0.5) { # Finché c'è un outlier
+  df[which.max(abs(df - mean(df)) / sd(df))] <- NA # Imposta l'outlier come NA
+}
+
+# Tolgo gli NA e li ordino in ordine decrescente.
+
+sort(na.omit(df), decreasing = T)
+		\end{codiceR}
+		
+		\begin{outputR}
+ [1] 20.22 20.01 20.00 19.90 19.47 19.44 18.90 18.90 18.61 18.60 18.52 18.30 18.00 17.98 17.82 17.60 17.42
+[18] 17.40 17.30 17.05 17.02 17.02 16.90 16.87 16.70 16.46 15.84 15.50 15.41 14.60 14.50
+		\end{outputR}
+	\end{esempio}
+
+\subsubsection{Prima prova intermedia 2026/27 domanda 4}
+	\begin{esempio}
+		Considerando il data frame mtcars realizzare un grafico con ggplot che abbia in ascissa la massa wt e in ordinata due serie, una per i valori di consumo mpg e una per i valori di accelerazione qsec.
+		\begin{itemize}
+		\item Nel box sottostante, inserire il codice che produce la tabella in formato tidy
+		\item Sul PC, in Poistron, usare lo stesso codice per creare un grafico con ggplot che riporti
+		\end{itemize}
+		le due serie qsec e mpg come due grafici con punti e linee, e caricare il grafico ottenuto in Restituzione grafici. Suggerimento: usare \texttt{pivot\_longer()}.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# L'esercizio ci richiede di lavorare con 3 parametri all'interno di mtcars:
+df <- mtcars %>%
+  select(wt, mpg, qsec)
+
+# Torniamo la tabella in formato tidy rispetto a wt, quindi manteniamo wt come riferimento
+# e usiamo pivot_longer per le altre 2 colonne:
+df <- df %>%
+  pivot_longer(-wt)
+df
+		\end{codiceR}
+		
+		\begin{outputR}
+     wt name  value
+  <dbl> <chr> <dbl>
+1  2.62 mpg    21  
+2  2.62 qsec   16.5
+3  2.88 mpg    21  
+4  2.88 qsec   17.0
+5  2.32 mpg    22.8
+6  2.32 qsec   18.6
+7  3.22 mpg    21.4
+8  3.22 qsec   19.4
+9  3.44 mpg    18.7
+10  3.44 qsec   17.0
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Per il grafico usiamo semplicemente punti e linee attraverso la tabella tidy:
+df %>%
+  ggplot(aes(x = wt, y = value, color = name)) +
+  geom_point() +
+  geom_line()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{fig_es_esame4}
+				\captionof{figure}{Consumo ed accelerazione rispetto al peso del veicolo.}
+				\label{fig:fig_es_esame4}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+\subsubsection{Prima prova intermedia 2026/27 domanda 6}
+	\begin{esempio}
+		A partire dal data frame mtcars creare una tabella sommario che, raggruppando i dati per cilindrata e per tipo di trasmissione, riporti:
+		\begin{itemize}
+			\item il peso medio
+			\item il tempo sul miglio massimo
+			\item il consumo minimo
+		\end{itemize}
+		Il tipo di trasmissione deve essere tradotto: 0 diventa "manual", 1 diventa "auto". L’ouput deve essere una tibble di 6 righe e 5 colonne; i nomi delle colonne devono restare gli stessi di mtcars.
+		(NON USARE l’opzione \texttt{.by=})
+		SUGGERIMENTO: ricordare che il codice NON deve ritornare errori e nemmeno warning.
+		Se si usa la funzione \texttt{summarise()}, passare il parametro \texttt{.groups="drop"} per evitare un warning.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Dato che i nomi delle colonne di mtcars non è proprio autoesplicativo per tutti,
+# possiamo verificare con l'help cosa è cosa.
+# A noi serve la cilindrata (è sbagliato perché è il numero di cilindri e non il volume)
+# e la trasmissione, pertanto raggruppiamo per cyl e am ed estraiamo peso, tempo e consumo
+# (wt, qsec e mpg):
+
+df <- mtcars %>%
+  select(cyl, am, wt, qsec, mpg)
+
+df <- df %>%
+  mutate(am = ifelse(am == 0, "manual", "auto")) # Modifichiamo am da 0-1 a manual-auto
+
+df %>%
+  group_by(cyl, am) %>% # Non usiamo .by come richiesto
+  summarise(
+    wt = mean(wt),    # Media del peso
+    qsec = max(qsec), # Massimo del tempo
+    mpg = min(mpg),   # Minimo dei consumi
+    .groups = "drop"  # Tolgo il raggruppamento
+  )
+		\end{codiceR}
+		
+		\begin{outputR}
+    cyl am        wt  qsec   mpg
+  <dbl> <chr>  <dbl> <dbl> <dbl>
+1     4 auto    2.04  19.9  21.4
+2     4 manual  2.94  22.9  21.5
+3     6 auto    2.76  17.0  19.7
+4     6 manual  3.39  20.2  17.8
+5     8 auto    3.37  14.6  15  
+6     8 manual  4.10  18    10.4
+		\end{outputR}
+	\end{esempio}
+	
+\subsubsection{Prima prova intermedia 2026/27 domanda 7}
+	\begin{esempio}
+		Considerare il data frame mtcars già disponibile in R. Vogliamo testare l’ipotesi che il consumo delle vetture (colonna mpg) dipenda dal tipo di trasmissione, automatica o manuale (colonna am).
+		Effettuare il test opportuno e ritornare esclusivamente il p-value. L’output deve cioè essere del tipo:
+		\texttt{[1] 0.012345678}
+		ATTENZIONE: assumere un livello di confidenza pari al 5\%
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Estraiamo solo le colonne che ci interessano:
+df <- mtcars %>%
+  select(mpg, am)
+
+# Quando viene chiesto "x va ad influire su y?" sappiamo che dobbiamo usare un test t di Student.
+# Quindi preliminarmente dovremmo vedere se i due (auto e manual) siano normali (ma non lo
+# facciamo) e poi se questi siano omoschedastici attraverso la formula (x influisce su y?):
+vt <- df %>%
+  var.test(mpg ~ am, data = .)
+
+# Dato che il programma fa tutto da solo, non ci interessa scegliere manualmente se fare student
+# o welch:
+t <- t.test(mpg ~ am, data = df, var.equal = vt$p.value > 0.05)
+
+# Ci interessa solo il p-vaule:
+t$p.value
+		\end{codiceR}
+		
+		\begin{outputR}
+[1] 0.0002850207
+		\end{outputR}
+	\end{esempio}
+	
+\end{document}

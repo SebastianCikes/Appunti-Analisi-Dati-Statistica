@@ -1,0 +1,27 @@
+# File ausiliari LaTeX
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.listing
+*.data.minted
+sezioni/*.gz
+
+# Cache di minted (sia in root che in sezioni/)
+_minted-*/
+
+# PDF delle singole sezioni (mantiene Appunti.pdf nella root)
+sezioni/*.pdf
+
+# File temporanei R e sistema
+.Rhistory
+.RData
+.Rproj.user
+Thumbs.db
+.DS_Store

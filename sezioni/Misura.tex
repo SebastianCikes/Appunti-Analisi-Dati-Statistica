@@ -1,0 +1,732 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+	\section{Misura, Incertezza e Taratura}
+	Un'operazione di misura è alla base di qualsiasi processo scientifico ed ingegneristico. Ogni misurazione viene effettuata tramite uno strumento caratterizzato da una certa ``bontà'', che in ambito tecnico-statistico prende il nome di \textbf{incertezza}.
+	
+	\subsection{Incertezza, precisione e accuratezza}
+	Per valutare la qualità di uno strumento di misura si distinguono tre concetti fondamentali:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Precisione (o ripetibilità):} indica quanto sono vicine tra loro misure ripetute dello stesso misurando nelle medesime condizioni operative (bassa dispersione casuale).
+		\item \textbf{Incertezza:} è l'inverso della precisione e quantifica la dispersione statistica associata al risultato della misura.
+		\item \textbf{Accuratezza:} indica l'assenza di polarizzazione (\textit{bias}), ovvero quanto la media delle misure si avvicina al valore di riferimento senza scostamenti sistematici.
+	\end{itemize}
+	
+%	\begin{figure}[H]
+%		\centering
+%		\includegraphics[width=0.65\linewidth]{precisione_accuratezza}
+%		\caption{Confronto tra precisione (ripetibilità dei tiri) e accuratezza (centratura rispetto al riferimento).}
+%		\label{fig:precisione_accuratezza}
+%	\end{figure}
+	
+	\begin{nota}
+		\textbf{È meglio uno strumento preciso o accurato?} Dal punto di vista ingegneristico è preferibile uno strumento \textbf{preciso} (anche se poco accurato): uno scostamento sistematico costante (mancanza di accuratezza) può infatti essere individuato e corretto tramite \textbf{taratura}. Al contrario, una scarsa precisione (elevata dispersione aleatoria) non può essere corretta algebricamente e richiederebbe un numero molto elevato di misure ripetute per ridurre l'incertezza della media.
+	\end{nota}
+	
+	\subsection{Norma UNI 4546}
+	La norma \textbf{UNI 4546} (introdotta nel 1984) stabilisce il vocabolario metrologico di base.
+	
+	\begin{definizione}[Terminologia metrologica (UNI 4546)]
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Misurazione:} l'atto del misurare, cioè l'operazione con cui si assegnano valori numerici a grandezze fisiche.
+			\item \textbf{Parametro:} grandezza di un sistema fisico alla quale è possibile assegnare valori numerici.
+			\item \textbf{Misurando:} il parametro specifico sottoposto a misurazione.
+			\item \textbf{Misura:} il risultato ottenuto da una misurazione.
+			\item \textbf{Metrologia:} la disciplina che studia i principi, i metodi e la qualità delle misure.
+		\end{itemize}
+	\end{definizione}
+	
+	\subsubsection{Struttura di una misura e tipi di grandezze}
+	Una \textbf{misura} rappresenta lo stato di un parametro del sistema ed è sempre espressa da una \textbf{terna} composta da:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item un \textbf{valore} numerico;
+		\item un'\textbf{incertezza};
+		\item un'\textbf{unità di misura}.
+	\end{enumerate}
+	Ad esempio, una lunghezza si esprime come $183 \pm 0.5\text{ cm}$. L'incertezza è parte integrante del risultato: \textbf{senza incertezza la misura non è valida}.
+	
+	Le grandezze fisiche misurate si dividono inoltre in due categorie:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Grandezze estensive:} grandezze per le quali vale la proprietà additiva (somma), come lunghezze, masse, correnti elettriche e velocità.
+		\item \textbf{Grandezze intensive:} grandezze che esprimono uno stato o un livello d'ordine e per le quali non vale la somma, come pressione e temperatura.
+	\end{itemize}
+	
+	\subsubsection{Misurazione diretta, indiretta e modelli}
+	A seconda di come si ricava il risultato, si distinguono due modalità operative:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Misurazione diretta:} il valore del misurando viene ottenuto per confronto diretto con un campione noto (ad esempio misurando una lunghezza con un calibro).
+		\item \textbf{Misurazione indiretta:} si misurano grandezze fisiche secondarie collegate al misurando di interesse tramite un \textbf{modello}. In questo caso lo strumento impiega un \textbf{trasduttore}, ovvero un dispositivo che converte la grandezza fisica in ingresso in un'altra grandezza più facilmente rilevabile (ad esempio una forza in una variazione di carica elettrica o tensione).
+	\end{itemize}
+	
+	Un \textbf{modello} è un insieme di relazioni matematiche (analitiche o numeriche) tra parametri che descrive il legame tra ingresso e uscita in stato stazionario (\textbf{modello statico}) ed eventualmente la sua evoluzione nel tempo (\textbf{modello dinamico}).
+	
+	\subsection{Norma GUM (ISO/IEC 98-3:2008)}
+	La \textbf{GUM} (\textit{Guide to the Expression of Uncertainty in Measurement}, norma ISO/IEC 98-3:2008) è il riferimento internazionale per la terminologia e il calcolo dell'incertezza.
+	
+	Secondo la GUM, il risultato di una misurazione è una \textbf{variabile aleatoria} e deve essere trattato con gli strumenti della statistica. Per questo motivo la norma abolisce i concetti classici di \textbf{valore vero} (sostituito da \textbf{stima}) e di \textbf{errore} (sostituito da \textbf{incertezza}): il valore vero di una grandezza fisica non è conoscibile nemmeno con strumenti ideali, poiché scendendo alla scala atomica interviene il principio di indeterminazione di Heisenberg. Non esistendo un valore vero accessibile, non ha senso definire un errore rispetto ad esso.
+	
+	\begin{nota}
+		Il modello di misura deve essere costruito a partire dalle informazioni disponibili sulla misura stessa: non deve essere necessariamente esaustivo né basato su una descrizione fisica completa del fenomeno, ma può anche essere puramente \textbf{empirico}.
+	\end{nota}
+	
+	\subsubsection{Incertezza standard e incertezza relativa}
+	
+	\begin{definizione}[Incertezza standard e relativa]
+		Dato un campione di $n$ misure ripetute $\langle x_1, x_2, \dots, x_n \rangle$ con media $\bar{x}$ e deviazione standard campionaria $S_x$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item L'\textbf{incertezza standard} (\textit{standard uncertainty}) $u_x$ è la deviazione standard del valor medio $\bar{x}$:
+			$$u_x = \frac{S_x}{\sqrt{n}} = \sqrt{\frac{\sum_{i=1}^{n}(x_i - \bar{x})^2}{n(n - 1)}}$$
+			\item L'\textbf{incertezza relativa} $u_{x,\text{rel}}$ è il rapporto adimensionale tra l'incertezza standard e il valore assoluto della media, utile per confrontare l'affidabilità di misure su scale diverse:
+			$$u_{x,\text{rel}} = \frac{u_x}{|\bar{x}|}$$
+		\end{itemize}
+	\end{definizione}
+	
+	La GUM distingue due modalità per stimare l'incertezza standard:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Incertezza standard di Tipo A:} viene calcolata mediante \textbf{metodi statistici} a partire da una serie di osservazioni ripetute (usando la formula $u_x = S_x/\sqrt{n}$).
+		\item \textbf{Incertezza standard di Tipo B:} viene valutata senza analisi statistica di misure ripetute, sfruttando tutte le \textbf{informazioni rilevanti disponibili} (preferibile quando non si dispone di un campione sufficientemente numeroso), quali dati di misurazioni precedenti, specifiche tecniche del costruttore, certificati di taratura ed esperienza sullo strumento.
+	\end{itemize}
+	
+	\subsubsection{Incertezza estesa e fattore di copertura}
+	Ricordando la definizione di intervallo di confidenza per la media di un campione normale:
+	$$P\!\left(-t_{\alpha/2, \, n-1} \le \frac{\bar{x} - \mu_0}{S_x / \sqrt{n}} \le t_{\alpha/2, \, n-1}\right) = 1 - \alpha$$
+	l'intervallo $\bar{x} \pm t_{\alpha/2, \, n-1} \, u_x$ contiene il valore atteso con livello di confidenza $1 - \alpha$.
+	
+	\begin{definizione}[Incertezza estesa e fattore di copertura]
+		Si definisce \textbf{incertezza estesa} $U_x$ la semi-ampiezza dell'intervallo di confidenza attorno al valor medio $\bar{x}$:
+		$$U_x = t_{\alpha/2, \, n-1} \frac{S_x}{\sqrt{n}} = t_{\alpha/2, \, n-1} \, u_x = k_{n-1} \, u_x$$
+		Il coefficiente moltiplicativo $k_{n-1}$ (o semplicemente $k$) è chiamato \textbf{fattore di copertura} e corrisponde al quantile della distribuzione $t$ di Student con $n - 1$ gradi di libertà.
+	\end{definizione}
+	
+	Per la scelta del fattore di copertura e la scrittura corretta della misura valgono le seguenti regole pratiche:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Campioni piccoli ($n \le 50$):} il fattore di copertura va calcolato tramite la distribuzione $t$ di Student ($k_{n-1} = t_{\alpha/2, \, n-1}$).
+		\item \textbf{Campioni grandi ($n > 50$):} i quantili della distribuzione $t$ di Student e della normale standard $\mathcal{N}(0, 1)$ sono praticamente indistinguibili, quindi la GUM consente di ricavare $k$ direttamente dalla normale standard.
+		\item \textbf{Notazione standard vs estesa:} salvo diversa indicazione, una misura si esprime sempre con l'\textbf{incertezza standard} ($k = 1$, livello di confidenza $\approx 68.27\%$), ad esempio $27.5 \pm 0.1\text{ mm}$ con $u_x = 0.1\text{ mm}$. Se si riporta l'\textbf{incertezza estesa} $U_x$, è obbligatorio indicare anche il livello di confidenza (ad esempio $27.5 \pm 0.2\text{ mm}$ al $95\%$).
+	\end{itemize}
+	
+	\begin{codiceR}{Calcolo dei fattori di copertura asintotici dalla normale standard}
+library(tidyverse)
+
+tibble(
+  conf  = c(0.6827, 0.90, 0.95, 0.9545, 0.99, 0.9973), # Valori di confidenza
+  alpha = 1 - conf,
+  k     = qnorm(alpha / 2, lower.tail = FALSE) # Fattore di copertura
+) %>%
+  mutate(conf = paste0(conf * 100, "%"))
+	\end{codiceR}
+	
+	\begin{outputR}
+  conf     alpha     k
+  <chr>    <dbl> <dbl>
+1 68.27% 0.317    1.00
+2 90%    0.1      1.64
+3 95%    0.0500   1.96
+4 95.45% 0.0455   2.00
+5 99%    0.0100   2.58
+6 99.73% 0.00270  3.00
+	\end{outputR}
+		
+	\subsection{Modello statico e taratura dello strumento}
+	Nelle misurazioni indirette è indispensabile conoscere la relazione matematica che lega l'ingresso (misurando $m$) all'uscita del trasduttore $y$.
+	
+	\begin{definizione}[Caratteristica statica e taratura]
+		\begin{itemize}[leftmargin=*, nosep]
+			\item La \textbf{caratteristica statica} è la funzione $y = f(m)$ che correla il misurando $m$ in ingresso all'uscita $y$ dello strumento in condizioni stazionarie (indipendenti dal tempo).
+			\item La \textbf{taratura} (statica) è l'operazione sperimentale con cui si identificano i parametri numerici della caratteristica statica $y = f(m)$ e la relativa incertezza.
+		\end{itemize}
+	\end{definizione}
+	
+	\subsubsection{Differenza operativa tra taratura e misurazione}
+	Taratura e misurazione rappresentano due operazioni inverse sulla medesima curva $y = f(m)$:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Fase di taratura ($m \to y$):} si applicano allo strumento una serie di \textbf{misurandi noti} $m_i$ (generati da campioni di riferimento oppure misurati contemporaneamente con uno strumento di riferimento avente precisione migliore di almeno un ordine di grandezza) e si registrano le uscite $y_i$. Mediante \textbf{regressione} sulle coppie $(m_i, y_i)$ si determinano i parametri della funzione $f(\cdot)$.
+		\item \textbf{Fase di misurazione ($y \to m$):} durante l'impiego ordinario, lo strumento legge l'uscita $y$ e risale al valore del misurando ignoto $m$ mediante \textbf{inversione della caratteristica statica}:
+		$$m = f^{-1}(y)$$
+	\end{enumerate}
+	
+	\subsubsection{Procedura di taratura statica}
+	Una taratura statica si articola in quattro passaggi sequenziali:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Sviluppo del modello dello strumento:} dall'analisi dei principi fisici si definisce la caratteristica statica $y = f(m)$ (analitica, numerica o mista), includendo idealmente anche gli ingressi di disturbo.
+		\item \textbf{Raccolta dei dati di taratura:} si acquisiscono sperimentalmente le coppie $(m_i, y_i)$, avendo cura di somministrare i valori di $m_i$ in \textbf{ordine casuale}.
+		\item \textbf{Regressione:} si stimano i parametri incogniti del modello tramite adattamento ai dati.
+		\item \textbf{Validazione del modello:} si verifica l'adeguatezza del modello regredito tramite l'\textbf{analisi dei residui} e si quantifica l'incertezza dello strumento.
+	\end{enumerate}
+	
+	\begin{nota}
+		La taratura deve sempre quantificare l'incertezza complessiva dello strumento, la quale deriva da tre fonti distinte:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item incertezza legata al \textbf{modello} (approssimazione della forma della caratteristica statica);
+			\item incertezza nella stima dei \textbf{parametri} del modello;
+			\item incertezza nella stima del misurando indotta dagli \textbf{ingressi di disturbo}.
+		\end{itemize}
+	\end{nota}
+	
+	\subsection{Ingressi di disturbo}
+	L'incertezza di misura riguarda esclusivamente la \textbf{componente aleatoria e non prevedibile} (si assume che ogni deviazione sistematica nota sia già stata compensata). Oltre al misurando principale $m$, uno strumento reale è soggetto a grandezze ambientali o operative indesiderate dette \textbf{ingressi di disturbo}, suddivise in due categorie:
+	
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{Ingressi modificanti:} alterano la caratteristica statica dello strumento, modificando la forma della funzione $f(\cdot)$ o il valore dei suoi parametri interni. Di conseguenza, a parità di misurando $m$ in ingresso, lo strumento restituisce valori di uscita $y$ diversi al variare del disturbo (un esempio tipico è la \textbf{temperatura}, che altera la resistenza elettrica degli estensimetri o il modulo elastico dei materiali).
+		\item \textbf{Ingressi interferenti:} si sommano direttamente all'uscita nominale dello strumento senza modificare la legge interna del trasduttore:
+		$$y = f(m) + y_d$$
+		Hanno tipicamente carattere stocastico e fluttuante (ad esempio \textbf{vibrazioni meccaniche} o \textbf{disturbi elettromagnetici} sui cavi di segnale).
+	\end{itemize}
+	
+	\begin{esempio}
+		Prendiamo in considerazione il modello teorico del dinamometro a mensola, aggiungiamo inoltre al modello la temperautra ovvero il possibile ingresso di disturbo:
+		$$V = \frac{3}{2}GV_i\frac{lG_F(T)}{EBH^2}F+V_0=V_0+KF$$
+		Dove
+		$$G_F(T) = G_0 + k(T - T_0)$$
+		e
+		$$K = \frac{3}{2}GV_i\frac{lG_F(T)}{EBH^2}$$
+		Tarare lo strumento.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Parametri iniziali:
+parameters <- list(
+  G = 10,  # NA  guadagno
+  Vi = 12, # V   tensione di alimentazione
+  l = 300, # mm  lunghezza utile della mensola
+  B = 20,  # mm  larghezza della sezione rettangolare della mensola
+  H = 2,   # mm  spessore della sezione rettangolare della mensola
+  E = 200, # GPa modulo di Young
+  V0 = 1   # V   tensione a vuoto
+)
+
+# Creiamo le funzioni sopra descritte:
+Gf <- function(Temp, G0=0.05, T0=20, k=0.01) G0 + k*(Temp - T0)
+
+K <- function(Temp, params) with(params, (3/2)*G*Vi*(l*Gf(Temp))/(E*B*H^2))
+# with(params, ...) serve per evitare di scrivere sempre params$ prima di ogni parametro
+
+# Simuliamo la variazione della temperatura ambiente:
+temp <- function(time, t0=4, T0=20, dT=5, tau=2) {
+  ifelse(
+    time < t0,
+    T0,
+    T0 + dT * (1 - exp(-(time-t0)/tau))
+  )
+}
+# T iniziale = 20°C.
+# A tempo t0 = 4 ore inizia a salire la temperatura fino a 25°C.
+
+# Visualizziamo l'andamento della temperatura:
+ggplot() +
+  geom_function(fun = temp, xlim = c(0,20)) +
+  labs(x = "Time (h)", y = "Temperature (°C)")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_temp}
+				\captionof{figure}{Andamento della temperatura durante le misurazioni.}
+				\label{fig:misura_temp}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Abbiamo quindi il modello fisico V0 + KF:
+model <- function(F, Temp, params) params$V0 + K(Temp, params)*F
+
+Facciamo quindi le misurazioni (simulate):
+set.seed(120)
+N <- 50 # Valori
+duration <- 8 # Durata totale in minuti (o ore)
+
+data <- tibble(
+  t     = seq(0, duration, length.out=N), # Timestamp
+  Temp  = temp(t),                        # Temperatura misurata
+  Gf    = Gf(Temp),                       # Gauge factor
+  Force = seq(10, 100, length.out=N),     # Forza applicata
+  Vn    = model(Force, Temp, parameters), # Modello nominale
+  V     = Vn + rnorm(N, 0, 0.5)           # Modello con disturbo
+) 
+
+# In grafico:
+data %>% 
+  ggplot(aes(x = Force, y = V)) + 
+  geom_point() + 
+  labs(x = "Force (N)", y = "Voltage (mV)")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_punti}
+				\captionof{figure}{Misurazioni nel tempo.}
+				\label{fig:misura_punti}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Sembrerebbe che il modello non sia lineare come dovrebbe essere, ma abbia una leggera curvatura.
+# Provo a fare una regressione lineare semplice:
+data.lm <- lm(V ~ Force, data = data)
+summary(data.lm)
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+lm(formula = V ~ Force, data = data)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-4.3975 -1.6752  0.2871  1.8424  3.6822 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept) -4.29712    0.73930  -5.812 4.84e-07 ***
+Force        0.33977    0.01211  28.059  < 2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 2.27 on 48 degrees of freedom
+Multiple R-squared:  0.9425,	Adjusted R-squared:  0.9413 
+F-statistic: 787.3 on 1 and 48 DF,  p-value: < 2.2e-16
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Tutti i coefficienti sono molto significativi e l'R^2 è alto.
+# Aggiungiamo predizioni e residui
+data <- data %>% add_predictions(data.lm) %>% add_residuals(data.lm)
+
+# Plottiamo la regressione lineare:
+data %>%
+  ggplot(aes(x = Force)) +
+  geom_point(aes(y = V)) +
+  geom_line(aes(y = pred), color = 'red')
+  
+# Ed i residui:
+data %>%
+  ggplot(aes(x = Force, y = resid)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1}
+				\captionof{figure}{Regressione lineare di grado 1.}
+				\label{fig:misura_lm1}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_resid}
+				\captionof{figure}{Residui della regressione lineare di grado 1.}
+				\label{fig:misura_lm1_resid}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Si vede che hanno un trend => regressione sottodimensionata.
+# Dopo diversi tentativi, il polinomio di grado 4 sembrerebbe essere corretto:
+data.lm <- lm(V ~ poly(Force, 4, raw = TRUE), data = data)
+summary(data.lm)
+
+data <- data %>% add_predictions(data.lm) %>% add_residuals(data.lm)
+
+data %>%
+  ggplot(aes(x = Force)) +
+  geom_point(aes(y = V)) +
+  geom_line(aes(y = pred), color = 'red')
+
+data %>%
+  ggplot(aes(x = Force, y = resid)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+lm(formula = V ~ poly(Force, 4, raw = TRUE), data = data)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-1.4357 -0.3285 -0.1494  0.3224  1.4620 
+
+Coefficients:
+                              Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                 -3.027e+00  1.339e+00  -2.260   0.0287 *  
+poly(Force, 4, raw = TRUE)1  7.500e-01  1.386e-01   5.409 2.33e-06 ***
+poly(Force, 4, raw = TRUE)2 -2.525e-02  4.617e-03  -5.469 1.90e-06 ***
+poly(Force, 4, raw = TRUE)3  4.025e-04  6.083e-05   6.618 3.76e-08 ***
+poly(Force, 4, raw = TRUE)4 -1.902e-06  2.750e-07  -6.915 1.36e-08 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.6546 on 45 degrees of freedom
+Multiple R-squared:  0.9955,	Adjusted R-squared:  0.9951 
+F-statistic:  2499 on 4 and 45 DF,  p-value: < 2.2e-16
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm2}
+				\captionof{figure}{Regressione lineare di grado 4.}
+				\label{fig:misura_lm2}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm2_resid}
+				\captionof{figure}{Residui della regressione lineare di grado 4.}
+				\label{fig:misura_lm2_resid}
+			\end{center}
+		\end{plotR}
+		
+		Quindi il risultato che ottieniamo è che il modello fisico inizialmente descritto sembrerebbe non essere corretto perché non di grado 1.
+		Adesso dimostriamo che in realtà il modello è corretto e che abbiamo sbagliato a campionare in ordine standard, ovvero in ordine crescente di massa.
+		
+		\begin{codiceR}{}
+# Facciamo le misure con la campionatura random e non in ordine crescente di massa:
+set.seed(120)
+data <- data %>%
+  mutate(
+    Force = sample(Force),
+    Vn = model(Force, Temp, parameters),
+    V = Vn + rnorm(N,0,0.5)
+  )
+
+data %>%
+  ggplot(aes(x = Force, y = V)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_punti2}
+				\captionof{figure}{Misurazioni nel tempo con campionamento random.}
+				\label{fig:misura_punti2}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Rifacciamo la regressione lineare semplice
+data.lm <- lm(V ~ Force, data = data)
+summary(data.lm)
+
+# Controllo i residui
+data %>%
+  add_residuals(data.lm) %>%
+  ggplot(aes(x = Force, y = resid)) +
+  geom_point()
+
+# Vedo che non c'è un vero trend ma si capisce che stà aumentando la varianza => c'è qualche
+# parametro che non abbiamo preso in considerazione.
+
+data %>%
+  add_predictions(data.lm) %>%
+  ggplot(aes(x = Force)) +
+  geom_point(aes(y = V)) +
+  geom_line(aes(y = pred), color = "red")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_2}
+				\captionof{figure}{Regressione lineare di grado 1 con campionamento random.}
+				\label{fig:misura_lm1_2}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_resid_2}
+				\captionof{figure}{Residui della regressione lineare di grado 1 con campionamento random.}
+				\label{fig:misura_lm1_resid_2}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Confrontiamo i residui rispetto al tempo per capire se è successo qualcosa.
+data %>%
+  add_residuals(data.lm) %>%
+  ggplot(aes(x = t, y = resid)) +
+  geom_point() # Fino a 4 ore è una bella nuvola, dopo 4 ore è successo qualcosa.
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_2_resid}
+				\captionof{figure}{Residui rispetto al tempo.}
+				\label{fig:misura_lm1_2_resid}
+			\end{center}
+		\end{plotR}
+		
+		Come si può notare, non facendo un campionamento random delle masse non si riesce a discriminare una variabile non tenuta in considerazione, ma questa comunque potrebbe modificare l'andamento in uno diverso da quello reale.
+		
+		\begin{codiceR}{}
+# Dai residui abbiamo capito che c'è stato un cambiamento di un parametro che non avevamo
+# considerato. Plottando quindi i punti con un gradiente di colore che segue le campionature
+# random si nota subito che le misure fatte inizialmente non avevano questo problema.
+
+data %>%
+  add_predictions(data.lm) %>%
+  ggplot(aes(x = Force)) +
+  geom_point(aes(y = V, color = t)) +
+  geom_line(aes(y = pred), color = 'red') +
+  scale_color_viridis_c() # Cambia scala di colore
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_resid_2_color}
+				\captionof{figure}{Residui della regressione con campionamento random colorati in base all'orario di misurazione.}
+				\label{fig:misura_lm1_resid_2_color}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Quindi prendiamo i valori solo precedenti al minuto (o ora) 4 per rifare la regressione,
+# teoricamente, corretta
+data.f <- data %>%
+  filter(t <= 4)
+
+data.f.lm <- lm(V ~ Force, data = data.f)
+summary(data.f.lm)
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+lm(formula = V ~ Force, data = data.f)
+
+Residuals:
+    Min      1Q  Median      3Q     Max 
+-0.9239 -0.3250 -0.1280  0.2613  1.3125 
+
+Coefficients:
+            Estimate Std. Error t value Pr(>|t|)    
+(Intercept) 0.984198   0.244391   4.027 0.000526 ***
+Force       0.167810   0.004399  38.151  < 2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.5815 on 23 degrees of freedom
+Multiple R-squared:  0.9844,	Adjusted R-squared:  0.9838 
+F-statistic:  1455 on 1 and 23 DF,  p-value: < 2.2e-16
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# Plot predizioni e residui
+data.f <- add_predictions(data.f, data.f.lm)
+data.f <- add_residuals(data.f, data.f.lm)
+
+data.f %>%
+  ggplot(aes(x = Force)) +
+  geom_point(aes(y = V)) +
+  geom_line(aes(y = pred), color = 'red')
+
+data.f %>%
+  ggplot(aes(x = Force, y = resid)) +
+  geom_point()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_2_4o}
+				\captionof{figure}{Regressione lineare di grado 1 con campionamento random dei soli punti prima di 4 ore.}
+				\label{fig:misura_lm1_2_4o}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{misura_lm1_resid_2_4o}
+				\captionof{figure}{Residui della regressione lineare di grado 1 con campionamento random dei soli punti prima di 4 ore.}
+				\label{fig:misura_lm1_resid_2_4o}
+			\end{center}
+		\end{plotR}
+		
+		Questa volta il risultato è corretto, abbiamo una relazione tra forza e tensione lineare di grado 1 ed i residui non hanno trend.
+	\end{esempio}
+	
+	\subsection{Propagazione dell'incertezza}
+	In molte applicazioni sperimentali non è possibile misurare direttamente la grandezza di interesse, ma la si ricava come \textbf{misura derivata} combinando matematicamente due o più grandezze misurate direttamente tramite una relazione funzionale:
+	$$y = f(x_1, x_2, \dots, x_n)$$
+	Ad esempio, la velocità media di un veicolo su un tratto di strada si esprime come $v = d / t$, dove sia la distanza $d$ sia il tempo $t$ sono affetti dalle rispettive incertezze standard ($u_d$ e $u_t$).
+	
+	Per determinare l'incertezza standard $u_y$ della grandezza derivata a partire dalle incertezze delle grandezze di ingresso, la norma \textbf{GUM} prevede due approcci:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Metodo analitico:} basato sulla \textit{Legge di Propagazione dell'Incertezza} (LPI), valido quando la funzione $f(\cdot)$ è nota in forma analitica differenziabile;
+		\item \textbf{Metodo numerico (Monte Carlo):} basato sulla simulazione stocastica, utilizzabile anche quando $f(\cdot)$ non è differenziabile, è definita solo numericamente o coinvolge distribuzioni fortemente asimmetriche.
+	\end{enumerate}
+	
+	\subsection{Metodo analitico (Legge di Propagazione dell'Incertezza)}
+	Consideriamo una grandezza derivata $y = f(x_1, x_2, \dots, x_n)$ funzione di $n$ variabili di ingresso, delle quali si conoscono i valori medi $\bar{x}_1, \bar{x}_2, \dots, \bar{x}_n$ e le rispettive incertezze standard $u_1, u_2, \dots, u_n$.
+	
+	Supponendo che le incertezze siano piccole rispetto ai valori medi, è possibile linearizzare localmente la funzione $f(\cdot)$ sviluppandola in serie di Taylor attorno al punto $(\bar{x}_1, \bar{x}_2, \dots, \bar{x}_n)$ e arrestandosi ai termini del \textbf{primo ordine}:
+	$$y = f(x_1, x_2, \dots, x_n) \simeq f(\bar{x}_1, \bar{x}_2, \dots, \bar{x}_n) + \sum_{i=1}^{n} \frac{\partial f}{\partial x_i}(x_i - \bar{x}_i)$$
+	
+	\subsubsection{Valore atteso e formulazione generale della varianza}
+	Applicando l'operatore valore atteso $E[\cdot]$ all'espansione al primo ordine e ricordando che $E[x_i - \bar{x}_i] = 0$, si ottiene la miglior stima del valor medio della grandezza derivata:
+	$$\bar{y} = E[y] \simeq f(\bar{x}_1, \bar{x}_2, \dots, \bar{x}_n)$$
+	In altre parole, il valore atteso della funzione coincide (in prima approssimazione) con la funzione stessa valutata nei valori medi delle variabili d'ingresso.
+	
+	Calcolando ora la varianza $u_y^2 = E\big[(y - \bar{y})^2\big]$ dello scarto dal valor medio, si ricava l'espressione generale dell'incertezza composta al quadrato:
+	$$u_y^2 = E\!\left[ \left( \sum_{i=1}^{n} \frac{\partial f}{\partial x_i}(x_i - \bar{x}_i) \right)^2 \right] = \sum_{i=1}^{n} \sum_{j=1}^{n} \frac{\partial f}{\partial x_i} \frac{\partial f}{\partial x_j} u_{i,j}$$
+	dove $u_{i,j} = \operatorname{Cov}(x_i, x_j) = E\big[(x_i - \bar{x}_i)(x_j - \bar{x}_j)\big]$ rappresenta la covarianza tra le grandezze $x_i$ e $x_j$ (con $u_{i,i} = u_i^2$).
+	
+	\subsubsection{Caso di grandezze indipendenti e coefficienti di sensibilità}
+	Se le variabili d'ingresso $x_1, x_2, \dots, x_n$ sono statisticamente \textbf{indipendenti} (incorrelate), tutte le covarianze miste si annullano ($u_{i,j} = 0$ per ogni $i \neq j$) e la sommatoria doppia si riduce ai soli termini quadratici.
+	
+	\begin{definizione}[Legge di Propagazione dell'Incertezza (LPI)]
+		Date $n$ grandezze di ingresso \textbf{indipendenti} $x_1, x_2, \dots, x_n$ caratterizzate dalle rispettive incertezze standard $u_1, u_2, \dots, u_n$ (valutate sia di Tipo A sia di Tipo B), l'incertezza standard combinata $u_y$ della grandezza derivata $y = f(x_1, x_2, \dots, x_n)$ è data da:
+		$$u_y = \sqrt{\sum_{i=1}^{n} \left(\frac{\partial f}{\partial x_i}\right)^2 u_i^2}$$
+		dove le derivate parziali $c_i = \dfrac{\partial f}{\partial x_i}$, valutate nei valori medi $(\bar{x}_1, \dots, \bar{x}_n)$, sono chiamate \textbf{coefficienti di sensibilità}.
+	\end{definizione}
+	
+	\begin{nota}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Ruolo dei coefficienti di sensibilità:} ciascun coefficiente $\frac{\partial f}{\partial x_i}$ quantifica quanto l'incertezza della singola grandezza $x_i$ si amplifichi (o si attenui) sull'incertezza finale $u_y$. Se si desidera migliorare l'accuratezza complessiva di una misura derivata, conviene investire per ridurre l'incertezza delle variabili che presentano il maggiore contributo $\left(\frac{\partial f}{\partial x_i} u_i\right)^2$.
+			\item \textbf{Verifica dell'indipendenza:} la formula semplificata della LPI richiede che le variabili $x_i$ siano indipendenti; in caso di dubbio, tale ipotesi deve essere verificata preliminarmente mediante un test di correlazione.
+		\end{itemize}
+	\end{nota}
+	
+	\begin{esempio}
+		Si vuole determinare il volume $V = \pi r^2 l$ di un cilindro e la relativa incertezza standard $u_V$, avendo misurato raggio $r$ e lunghezza $l$ su campioni di $n = 20$ pezzi ciascuno, entrambi con deviazione standard campionaria $S = 2.24\text{ mm}$:
+		$$u_r = u_l = \frac{S}{\sqrt{n}} = \frac{2.24}{\sqrt{20}} = 0.5\text{ mm}$$
+		Le misure ottenute sono quindi $r = 120.0 \pm 0.5\text{ mm}$ e $l = 450.0 \pm 0.5\text{ mm}$.
+		
+		Assumendo $r$ e $l$ indipendenti, calcoliamo dapprima i due coefficienti di sensibilità:
+		$$\frac{\partial V}{\partial r} = 2\pi r l, \qquad \frac{\partial V}{\partial l} = \pi r^2$$
+		Applicando la Legge di Propagazione dell'Incertezza si ottiene:
+		$$u_V = \sqrt{\left(\frac{\partial V}{\partial r}\right)^2 u_r^2 + \left(\frac{\partial V}{\partial l}\right)^2 u_l^2} = \sqrt{(2\pi \bar{r} \bar{l})^2 u_r^2 + (\pi \bar{r}^2)^2 u_l^2} = \pi \bar{r} \sqrt{4\bar{l}^2 u_r^2 + \bar{r}^2 u_l^2}$$
+		Sostituendo i valori numerici:
+		$$u_V = \pi \cdot 120 \cdot \sqrt{4 \cdot 450^2 \cdot 0.5^2 + 120^2 \cdot 0.5^2} \approx 171 \times 10^3\text{ mm}^3 \approx 0.2 \times 10^6\text{ mm}^3 = 0.2\text{ l}$$
+		Poiché il valore medio del volume vale $\bar{V} = \pi \cdot 120^2 \cdot 450 \approx 20.36 \times 10^6\text{ mm}^3$, arrotondando l'incertezza a una sola cifra significativa e allineando la stima alla stessa risoluzione decimale si ottiene:
+		$$V = (20.4 \pm 0.2) \times 10^6\text{ mm}^3 = (20.4 \pm 0.2)\text{ l}$$
+	\end{esempio}
+	
+	\subsection{Metodo Monte Carlo}
+	Quando la funzione $y = f(x_1, x_2, \dots, x_n)$ non è differenziabile, non è espressa in forma analitica chiusa (ad esempio un algoritmo numerico) oppure le incertezze sono troppo grandi per giustificare la linearizzazione di Taylor, la LPI analitica non può essere applicata.
+	
+	In questi casi la GUM prevede il ricorso al \textbf{Metodo Monte Carlo}, una procedura numerica basata sulla simulazione di migliaia di estrazioni casuali.
+	
+	\begin{definizione}[Procedura di propagazione Monte Carlo]
+		Dato il modello di misura $y = f(x_1, x_2, \dots, x_n)$ e note le distribuzioni di probabilità delle singole variabili di ingresso:
+		\begin{enumerate}[leftmargin=*, nosep]
+			\item \textbf{Generazione dei campioni di ingresso:} si genera un numero elevato ($N \ge 10\,000$) di $n$-uple $(x_{1,k}, x_{2,k}, \dots, x_{n,k})$, estraendo per ciascuna grandezza $x_i$ valori casuali dalla distribuzione che meglio ne rappresenta il comportamento reale;
+			\item \textbf{Valutazione del modello:} si calcola $y_k = f(x_{1,k}, x_{2,k}, \dots, x_{n,k})$ per ciascuna delle $N$ $n$-uple, ottenendo un campione simulato di $N$ determinazioni della grandezza derivata;
+			\item \textbf{Stima dei parametri e dell'incertezza:} si analizza la distribuzione empirica dei valori $y_k$ generati:
+			\begin{itemize}[leftmargin=*, nosep]
+				\item la media campionaria $\bar{y}$ stima il valore atteso della misura derivata;
+				\item la deviazione standard campionaria $S_y$ stima direttamente l'\textbf{incertezza standard} $u_y$ (poiché per $N$ molto elevato la deviazione standard del campione simulato coincide con l'incertezza tipo secondo la GUM);
+				\item eventuali intervalli di confidenza (incertezza estesa) si calcolano tramite il \textbf{metodo dei quantili}.
+			\end{itemize}
+		\end{enumerate}
+	\end{definizione}
+	
+	\begin{nota}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Nessuna ipotesi di normalità:} il principale punto di forza del metodo Monte Carlo è che non richiede che le variabili d'ingresso $x_i$ seguano una distribuzione normale, permettendo di combinare distribuzioni qualsiasi (asimmetriche, uniformi, triangolari, ecc.).
+			\item \textbf{Analisi della forma distributiva:} oltre al valore numerico dell'incertezza, la simulazione fornisce l'intera distribuzione empirica della grandezza derivata $y$, consentendo di verificarne la simmetria o la normalità tramite istogrammi e diagrammi Q-Q.
+		\end{itemize}
+	\end{nota}
+	
+	\subsubsection{Esempio numerico: volume di un cilindro con variabili non normali}
+	
+	\begin{esempio}
+		Riprendiamo il calcolo del volume del cilindro $V = \pi r^2 l$ introducendo informazioni più dettagliate sul processo produttivo:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item il raggio $r$ segue una distribuzione \textbf{normale simmetrica} con media $\bar{r} = 120.0\text{ mm}$ e deviazione standard $u_r = 0.5\text{ mm}$;
+			\item la lunghezza $l$ segue invece una distribuzione \textbf{asimmetrica} (``gobba'' a destra) con media $\bar{l} = 450.0\text{ mm}$, deviazione standard $u_l = 0.5\text{ mm}$, asimmetria (\textit{skewness}) $= 1$ e curtosi (\textit{kurtosis}) $= 4$, generabile in R mediante la famiglia di distribuzioni di Pearson (\texttt{PearsonDS::rpearson}).
+		\end{itemize}
+		Generando $N = 10\,000$ coppie $(r, l)$ e calcolando per ciascuna il volume in litri ($V = \pi r^2 l / 10^6$), otteniamo la distribuzione empirica di $V$, con media $20.36\text{ l}$ e deviazione standard $0.17\text{ l}$ (ovvero $V = 20.4 \pm 0.2\text{ l}$).
+		
+		\begin{codiceR}{Propagazione dell'incertezza sul volume con metodo Monte Carlo}
+library(tidyverse)
+library(PearsonDS) # Per generare distribuzioni asimmetriche tramite momenti
+
+set.seed(0)
+N    <- 10000
+rbar <- 120; ur <- 0.5
+lbar <- 450; ul <- 0.5
+
+# Specificazione dei primi 4 momenti per la distribuzione asimmetrica della lunghezza
+moments <- list(
+  mean     = lbar,
+  variance = ul^2,
+  skewness = 1,
+  kurtosis = 4
+)
+
+# 1. Generazione dei campioni di ingresso (N = 10000 coppie)
+data <- tibble(
+  r = rnorm(N, rbar, ur),
+  l = rpearson(N, moments = moments)
+)
+
+# Visualizzazione della distribuzione del raggio (simmetrica)
+mr <- round(mean(data$r), 2)
+sr <- round(sd(data$r), 2)
+
+data %>%
+  ggplot(aes(x = r, y = after_stat(density))) +
+  geom_histogram(binwidth = ur / 5, fill = gray(0.8), color = gray(0.2)) +
+  geom_density(linewidth = 0.8) +
+  geom_vline(xintercept = mean(data$r), color = "red") +
+  geom_vline(xintercept = quantile(data$r, c(0.25, 0.5, 0.75)), color = "blue", linetype = 2) +
+  labs(
+    x = "Raggio (mm)", y = "Densità",
+    title = paste0("Raggio: media = ", mr, ", dev.st. = ", sr)
+  )
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{mc_raggio}
+				\captionof{figure}{Distribuzione simulata del raggio ($N = 10\,000$, normale simmetrica) con media (linea rossa) e quartili (linee blu tratteggiate).}
+				\label{fig:mc_raggio}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Visualizzazione della distribuzione della lunghezza (asimmetrica)
+ml <- round(mean(data$l), 2)
+sl <- round(sd(data$l), 2)
+
+data %>%
+  ggplot(aes(x = l, y = after_stat(density))) +
+  geom_histogram(binwidth = ul / 5, fill = gray(0.8), color = gray(0.2)) +
+  geom_density(linewidth = 0.8) +
+  geom_vline(xintercept = mean(data$l), color = "red") +
+  geom_vline(xintercept = quantile(data$l, c(0.25, 0.5, 0.75)), color = "blue", linetype = 2) +
+  labs(
+    x = "Lunghezza (mm)", y = "Densità",
+    title = paste0("Lunghezza: media = ", ml, ", dev.st. = ", sl)
+  )
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{mc_lunghezza}
+				\captionof{figure}{Distribuzione simulata della lunghezza ($N = 10\,000$, distribuzione di Pearson asimmetrica).}
+				\label{fig:mc_lunghezza}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# 2. Calcolo della grandezza derivata V [litri] e 3. Analisi della distribuzione
+data <- data %>%
+  mutate(V = pi * r^2 * l / 1e6)
+
+mV <- round(mean(data$V), 2)
+sV <- round(sd(data$V), 2)
+
+data %>%
+  ggplot(aes(x = V, y = after_stat(density))) +
+  geom_histogram(binwidth = sV / 5, fill = gray(0.8), color = gray(0.2)) +
+  geom_density(linewidth = 0.8) +
+  geom_vline(xintercept = mean(data$V), color = "red") +
+  geom_vline(xintercept = quantile(data$V, c(0.25, 0.5, 0.75)), color = "blue", linetype = 2) +
+  labs(
+    x = "Volume (l)", y = "Densità",
+    title = paste0("Volume: media = ", mV, ", dev.st. = ", sV)
+  )
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{mc_volume}
+				\captionof{figure}{Distribuzione empirica risultante del volume $V$ ottenuta per combinazione Monte Carlo.}
+				\label{fig:mc_volume}
+			\end{center}
+		\end{plotR}
+		
+		Si osservi come la combinazione di una variabile normale ($r$) con una variabile fortemente asimmetrica ($l$) produca comunque una distribuzione finale del volume molto prossima alla normale (effetto del Teorema del Limite Centrale), poiché nella formula $V = \pi r^2 l$ il contributo dominante sull'incertezza proviene dal raggio (che compare al quadrato).
+	\end{esempio}
+	
+\end{document}

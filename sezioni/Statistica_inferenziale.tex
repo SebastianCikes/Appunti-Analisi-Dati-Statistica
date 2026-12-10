@@ -1,0 +1,942 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+	\section{Statistica inferenziale}
+	Studia le operazioni di inferenza, cioè ricava informazioni sulla popolazione a partire da un suo campione.
+	
+	\subsection{Ipotesi statistiche}
+	Media e varianza campionaria sono due stimatori e quindi prelevati due campioni dalla stessa popolazione le due stime saranno sempre differenti.
+	Per sapere se due campioni con media diversa provengono dalla stessa popolazione posso formulare una coppia di ipotesi alternative:
+	\begin{alignat*}{2}
+		H_0\colon \mu_1 &= \mu_2    & \qquad & \text{Ipotesi nulla} \\
+		H_1\colon \mu_1 &\neq \mu_2 & \qquad & \text{Ipotesi alternativa}
+	\end{alignat*}
+	Un test di ipotesi può avere due tipi di errore:
+	\begin{itemize}
+		\item Errore di tipo I: falso positivo
+		\item Errore di tipo II: falso negativo
+	\end{itemize}
+	Lo scopo della statistica inferenziale è associare una probabilità a questi errori:
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{lll}
+			\toprule
+			\textbf{Ipotesi nulla} & \textbf{Vera} & \textbf{Falsa} \\
+			\midrule
+			\textbf{Accettata} & OK & Errore tipo II \\
+			\textbf{Rifiutata} & Errore tipo I & OK \\
+			\bottomrule
+		\end{tabular}
+		\caption{Matrice di confusione dei test di ipotesi.}
+		\label{tab:errori_tipo}
+	\end{table}
+	La probabilità di un Errore di tipo I è $\alpha$, la probabilità di un Errore di tipo II è $\beta$. La potenza $P$ del test è $1-\beta$ (nota che $\alpha\neq 1-\beta$).
+	
+	%\subsection{Test di Student}
+	\subsection{Test $t$ di Student}
+	Si considerino due campioni normali indipendenti di numerosità $n_1$ ed $n_2$ estratti da popolazioni con varianza ignota ma assunta omogenea ($\sigma_1^2 \approx \sigma_2^2$).
+	
+	\begin{definizione}[Varianza comune e statistica di test $t_0$]
+		Per stimare la dispersione congiunta dei dati si calcola la \textbf{varianza comune} (\textit{pooled variance}) ponderata sui rispettivi gradi di libertà:
+		$$S_p^2 = \frac{(n_1 - 1)S_1^2 + (n_2 - 1)S_2^2}{n_1 + n_2 - 2}$$
+		La \textbf{statistica di test $t_0$} confronta la distanza tra le medie campionarie con l'errore standard stimato:
+		\begin{equation*}
+			t_0 = \frac{\bar{y}_1 - \bar{y}_2}{S_p \sqrt{\dfrac{1}{n_1} + \dfrac{1}{n_2}}} \sim t(\nu) \qquad \text{con } \nu = n_1 + n_2 - 2\text{ gradi di libertà}
+		\end{equation*}
+	\end{definizione}
+	
+	\begin{nota}
+		Il numeratore segue una distribuzione normale (differenza di medie), mentre il denominatore è proporzionale a una radice di $\chi^2$ (stima di varianza). Il loro rapporto segue per costruzione una distribuzione $t$ di Student con $\nu = n_1 + n_2 - 2$.
+	\end{nota}
+	
+	Per verificare se il valore calcolato $t_0$ sia statisticamente significativo si possono seguire due vie matematicamente equivalenti:
+	
+	\begin{enumerate}[leftmargin=*]
+		\item \textbf{Metodo del quantile critico (soglia d'allarme):}
+		Fissato il livello di significatività $\alpha$, l'area di rigetto bilaterale si divide in due code da $\alpha/2$ ciascuna. Si calcola il quantile a coda alta $t_{\alpha/2, \, \nu}$:
+		$$\text{Se } |t_0| \ge t_{\alpha/2, \, \nu} \implies \text{\textbf{Rifiuto }} H_0 \text{ al livello di confidenza } (1-\alpha)$$
+		
+		\item \textbf{Metodo del $p$-value:}
+		Rappresenta la probabilità esatta di osservare un valore di test pari o più estremo di quello ottenuto dal campione, assumendo $H_0$ vera:
+		$$p\text{-value} = 2 \cdot P(T \ge |t_0|) = 2 \cdot \operatorname{CDF}_t^+(|t_0|, \, \nu)$$
+		dove $\operatorname{CDF}_t^+$ indica la coda alta della distribuzione $t$.
+		$$\text{Se } p\text{-value} \le \alpha \implies \text{\textbf{Rifiuto }} H_0$$
+	\end{enumerate}
+	
+	\begin{esempio}
+		Due linee di confezionamento (Linea 1 e Linea 2) dosano flaconi con tara nominale. Si vuole verificare a livello $\alpha = 0.05$ se le due linee abbiano la stessa erogazione media:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Linea 1: $n_1 = 15$, media $\bar{y}_1 = 5.10\text{ ml}$, deviazione standard $s_1 = 0.10\text{ ml}$
+			\item Linea 2: $n_2 = 15$, media $\bar{y}_2 = 5.25\text{ ml}$, deviazione standard $s_2 = 0.10\text{ ml}$
+		\end{itemize}
+		I gradi di libertà complessivi sono $\nu = 15 + 15 - 2 = 28$.
+		
+		\begin{enumerate}[leftmargin=*, nosep]
+			\item \textbf{Varianza comune ponderata:}
+			$$s_p^2 = \frac{14 \cdot (0.10)^2 + 14 \cdot (0.10)^2}{28} = 0.010 \implies s_p = \sqrt{0.010} = 0.10\text{ ml}$$
+			\item \textbf{Statistica di test $t_0$:}
+			$$t_0 = \frac{5.10 - 5.25}{0.10 \cdot \sqrt{\frac{1}{15} + \frac{1}{15}}} = \frac{-0.15}{0.10 \cdot \sqrt{0.1333}} = \frac{-0.15}{0.0365} = -4.11$$
+			\item \textbf{Decisione:}
+			Il valore critico con $\alpha/2 = 0.025$ e $\nu = 28$ vale $t_{0.025, \, 28} = 2.048$.
+			Poiché $|t_0| = 4.11 > 2.048$ (e il $p$-value associato è $\approx 0.0003 \ll 0.05$), si \textbf{rifiuta $H_0$}. Le due linee erogano volumi medi statisticamente differenti.
+		\end{enumerate}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.80\linewidth]{test_t_due_campioni}
+			\caption{Distribuzione $t$ di Student con regioni critiche di rifiuto ($\alpha/2$) e posizione della statistica campionaria.}
+			\label{fig:test_t_due_campioni}
+		\end{figure}
+	\end{esempio}
+	
+	\newpage
+	
+	\subsubsection{Varianti del test di Student}
+	Il t-test visto sopra vale per il caso più generico (a due campioni indipendenti), ma esistono varianti del test per le seguenti condizioni (danno luogo a 4 test diversi):
+	\begin{itemize}
+		\item test a uno o due campioni
+		\item test a uno o due lati (in $H_1$ la $\neq$ è sostituita con $<$ o $>$)
+	\end{itemize}
+	Inoltre, nel caso di test a due campioni è possibile assumere che i campioni siano omoschedastici oppure no (vengono dalla stessa popolazione).\\
+	Test a un campione:
+	$$H_0: \mu=\mu_0$$
+	$$H_1: \mu\neq\mu_0$$\\
+	$$t_0=\frac{\mu_0-\bar{y}}{S/\sqrt{n}}$$
+	Test a un lato:
+	$$H_0: \mu_1=\mu_2$$
+	$$H_1: \mu_1\gtrless\mu_2$$\\
+	$$t_0\gtrless\pm t_{\alpha,k}$$
+	$$p\text{-value}=\operatorname{CDF}_t^{\pm}(t_0,k)$$
+	
+	\begin{nota}
+		Il test a un lato, a pari valore di $t_0$, ha una soglia di rifiuto di $H_0$ più bassa, ed è quindi più potente.
+	\end{nota}
+	
+	\subsubsection{Omoschedasticità}
+	Il test a due campioni visto sopra assume che i due campioni siano omoschedastici, quindi che hanno la stessa varianza. Se non lo sono, è necessario rivedere la definizione di $t_0$ come \textbf{Test di Welch}:
+	$$t_0=\frac{\bar{y_1}-\bar{y_2}}{\sqrt{S_1^2/{n_1}+S_2^2/{n_2}}}\qquad\nu=\frac{(S_1^2/{n_1}+S_2^2/{n_2})^2}{\frac{(S_1^2/{n_1})^2}{n_1-1}+\frac{(S_2^2/{n_2})^2}{n_2-1}}$$
+	L'ipotesi di omoschedasticità va prima verificata con un test della varianza:
+	$$H_0: \sigma_1^2=\sigma_2^2$$
+	$$H_1: \sigma_1^2\neq\sigma_2^2$$
+	$$F_0=\frac{S_1^2}{S_2^2}\sim\mathcal{F}_{n_1-1,n_2-1}$$
+	
+	\subsubsection{Intervallo di confidenza}
+	Dato un parametro ignoto della popolazione $\vartheta$ (ad esempio la media $\mu$), vogliamo individuare due statistiche campionarie $L$ (\textit{Lower}, estremo inferiore) e $U$ (\textit{Upper}, estremo superiore) tali per cui l'intervallo casuale $[L, U]$ contenga il vero valore di $\vartheta$ con probabilità $1 - \alpha$:
+	\[
+	P(L \le \vartheta \le U) = 1 - \alpha
+	\]
+	L'intervallo $[L, U]$ è detto \textbf{intervallo di confidenza} al livello $1 - \alpha$ (dove $\alpha$ è il livello di significatività, tipicamente $\alpha = 0.05$, corrispondente a una confidenza del $95\%$).
+	
+	Consideriamo un test $t$ di Student a un campione. Sappiamo che la statistica test segue una distribuzione $t$ con $n - 1$ gradi di libertà:
+	\[
+	t_0 = \frac{\bar{x} - \mu}{S / \sqrt{n}} \sim t_{n-1}
+	\]
+	Sia $c = t_{\alpha/2, \, n-1}$ il valore critico (quantile) della distribuzione $t_{n-1}$ che lascia un'area pari a $\alpha/2$ su ciascuna delle due code. Per definizione di quantile:
+	\[
+	P(-c \le t_0 \le c) = 1 - \alpha
+	\]
+	Sostituendo l'espressione di $t_0$ e risolvendo la disuguaglianza rispetto al parametro $\mu$:
+	\begin{align*}
+		P\left( -c \le \frac{\bar{x} - \mu}{S / \sqrt{n}} \le c \right) &= 1 - \alpha \\[6pt]
+		P\left( -c \frac{S}{\sqrt{n}} \le \bar{x} - \mu \le c \frac{S}{\sqrt{n}} \right) &= 1 - \alpha \\[6pt]
+		P\left( \bar{x} - c \frac{S}{\sqrt{n}} \le \mu \le \bar{x} + c \frac{S}{\sqrt{n}} \right) &= 1 - \alpha
+	\end{align*}
+	Gli estremi dell'intervallo di confidenza per la media $\mu$ sono quindi:
+	\[
+	[L, U] = \left[ \bar{x} - t_{\alpha/2, \, n-1}\frac{S}{\sqrt{n}}, \;\; \bar{x} + t_{\alpha/2, \, n-1}\frac{S}{\sqrt{n}} \right]
+	\]
+	
+	In pratica:
+	\begin{itemize}
+		\item \textbf{Significato probabilistico:} Il valore vero $\mu$ della popolazione è una costante ignota, mentre sono gli estremi $L$ e $U$ (calcolati a partire da $\bar{x}$ e $S$) a variare da campione a campione. Dire che il livello di confidenza è $1 - \alpha$ significa che, ripetendo il campionamento molte volte, il $100(1-\alpha)\%$ degli intervalli così costruiti conterrà il vero valore $\mu$.
+		
+		\item \textbf{Dualità con il test d'ipotesi:} Esiste una corrispondenza diretta tra intervallo di confidenza e test $t$ bilaterale ($H_0: \mu = \mu_0$ contro $H_1: \mu \neq \mu_0$). Se il valore ipotizzato $\mu_0$ cade \textbf{al di fuori} dell'intervallo di confidenza $[L, U]$, allora è possibile rifiutare l'ipotesi nulla $H_0$ con una probabilità di errore di I tipo inferiore ad $\alpha$.
+	\end{itemize}
+	
+	Per un test a due campioni:
+	
+	Per confrontare le medie di due popolazioni indipendenti ($\mu_1 - \mu_2$) assumendo varianze uguali ma ignote, si utilizza la deviazione standard combinata $S_p$ con $\nu = n_1 + n_2 - 2$ gradi di libertà:
+	\[
+	P\left( -t_{\alpha/2, \, n_1+n_2-2} \le \frac{(\bar{y}_1 - \bar{y}_2) - (\mu_1 - \mu_2)}{S_p \sqrt{\frac{1}{n_1} + \frac{1}{n_2}}} \le t_{\alpha/2, \, n_1+n_2-2} \right) = 1 - \alpha
+	\]
+	Isolando la differenza $(\mu_1 - \mu_2)$ al centro, l'intervallo di confidenza $[L, U]$ risulta:
+	\[
+	\left[ (\bar{y}_1 - \bar{y}_2) - t_{\alpha/2, \, n_1+n_2-2} \, S_p \sqrt{\frac{1}{n_1} + \frac{1}{n_2}}, \;\; (\bar{y}_1 - \bar{y}_2) + t_{\alpha/2, \, n_1+n_2-2} \, S_p \sqrt{\frac{1}{n_1} + \frac{1}{n_2}} \right]
+	\]
+	Se l'intervallo non contiene lo $0$, la differenza tra le due medie è statisticamente significativa al livello $\alpha$.
+	
+	\begin{esempio}
+		Si confronta la rugosità superficiale media $R_a$ [$\mu\text{m}$] ottenuta su alberi rettificati con due diverse tipologie di mola abrasiva: Mola A (standard, $n_A = 12$ pezzi) e Mola B (nuova mescola, $n_B = 12$ pezzi). Prima di confrontare le medie campionarie ($\bar{x}_A = 1.615\,\mu\text{m}$ vs $\bar{x}_B = 1.583\,\mu\text{m}$), è necessario verificare se le due lavorazioni presentino varianze omogenee ($H_0: \sigma_A^2 = \sigma_B^2$) per selezionare correttamente la formulazione del test $t$:
+%		\begin{itemize}[leftmargin=*, nosep]
+%			\item \textbf{Passo 1 — Test $F$ di omoschedasticità (\texttt{var.test}):} dal rapporto delle varianze campionarie ($s_A^2 = 0.00072\,\mu\text{m}^2$, $s_B^2 = 0.00833\,\mu\text{m}^2$) si ottiene $F_{\text{oss}} = 0.086$ con $p\text{-value} = 0.0003 < \alpha = 0.05$. Si rifiuta l'ipotesi di omoschedasticità: la Mola B introduce una dispersione significativamente maggiore.
+%			\item \textbf{Passo 2 — Selezione e calcolo del test $t$:} non potendo impiegare la varianza combinata, si applica il \textbf{test $t$ di Welch} (\texttt{var.equal = FALSE}), che corregge i gradi di libertà tramite l'approssimazione di Welch-Satterthwaite ($\nu \approx 12.90$ invece di $n_A + n_B - 2 = 22$).
+%			\item \textbf{Esito del confronto sulle medie:} si rileva $t_{\text{oss}} = 1.158$ con $p\text{-value} = 0.268 > 0.05$ (intervallo di confidenza al $95\%$ per $\mu_A - \mu_B$: $[-0.028, \, +0.091]\,\mu\text{m}$). La riduzione media di rugosità della Mola B non risulta statisticamente significativa a causa dell'elevata variabilità del processo.
+%		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{fig_es_ttest_omoschedasticita}
+			\caption{Confronto delle distribuzioni campionarie di rugosità $R_a$: medie simili ma dispersioni eteroschedastiche.}
+			\label{fig:es_ttest_omoschedasticita}
+		\end{figure}
+		
+		\begin{codiceR}{}
+# Rilievi di rugosità Ra [um] sui due lotti
+mola_A <- c(1.62, 1.58, 1.65, 1.60, 1.64, 1.59, 1.63, 1.61, 1.66, 1.57, 1.62, 1.61)
+mola_B <- c(1.52, 1.68, 1.45, 1.71, 1.49, 1.64, 1.55, 1.69, 1.48, 1.62, 1.51, 1.66)
+alpha  <- 0.05
+
+# 1. Verifica preliminare di omoschedasticità (test F)
+test_var       <- var.test(mola_A, mola_B)
+# I campioni sono omoschedastici se il p-value è maggiore di alpha
+omoschedastico <- test_var$p.value > alpha
+
+# 2. Esecuzione condizionale del test t (Student se TRUE, Welch se FALSE)
+t.test(mola_A, mola_B, var.equal = omoschedastico)
+		\end{codiceR}
+		
+		\begin{outputR}
+	Welch Two Sample t-test
+
+data:  mola_A and mola_B
+t = 1.1327, df = 12.91, p-value = 0.2779
+alternative hypothesis: true difference in means is not equal to 0
+95 percent confidence interval:
+-0.02877241  0.09210574
+sample estimates:
+mean of x mean of y 
+1.615000  1.583333
+		\end{outputR}
+		
+		\noindent\textbf{Interpretazione dell'output di R:}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \texttt{Welch Two Sample t-test}: conferma che la variabile booleana \texttt{omoschedastico} è risultata \texttt{FALSE} ($p\text{-value}$ del test $F$ pari a $0.0003 < 0.05$), usando automaticamente il test di Welch per varianze disuguali.
+			\item \texttt{t = 1.1327, df = 12.91, p-value = 0.2779}: riporta la statistica test osservata, i gradi di libertà equivalenti calcolati con la formula di Welch-Satterthwaite (ridotti rispetto ai $22$ del caso omoschedastico) e il $p$-value bilaterale. Essendo $p = 0.2779 > \alpha = 0.05$, non si rifiuta $H_0$.
+			\item \texttt{alternative hypothesis: true difference in means is not equal to 0}: indica che il test è stato eseguito a due code ($H_1: \mu_A - \mu_B \neq 0$).
+			\item \texttt{95 percent confidence interval: [-0.0288, 0.0921]}: l'intervallo di confidenza al $95\%$ per la differenza tra le medie ($\mu_A - \mu_B$) include lo zero, confermando che lo scarto osservato tra le due mole non è statisticamente significativo.
+			\item \texttt{sample estimates}: riporta le medie campionarie dei due gruppi ($\bar{x}_A = 1.615\,\mu\text{m}$ e $\bar{x}_B = 1.583\,\mu\text{m}$).
+		\end{itemize}
+	\end{esempio}
+	
+	\begin{nota}		
+		\subsubsection*{1. Perché con $\text{p-value} > \alpha$ non rifiuti $H_0$}
+		Il $\text{p-value}$ è la probabilità di osservare una differenza (campionaria) grande almeno quanto quella misurata, \textbf{assumendo che $H_0$ sia vera}.
+		\begin{itemize}
+			\item Se $\text{p-value} > \alpha$, significa che lo scostamento osservato nei dati è abbastanza comune da poter essere spiegato dal solo \textbf{caso} (fluttuazione campionaria). Non c'è quindi evidenza statistica sufficiente per smentire $H_0$.
+			\item In termini di \textbf{intervallo di confidenza}, ottenere $\text{p-value} > \alpha$ equivale esattamente a dire che il valore ipotizzato da $H_0$ (ad esempio $\mu_1 - \mu_2 = 0$) cade \textbf{all'interno} di $[L, U]$.
+		\end{itemize}
+		
+		\subsubsection*{2. Perché il test della varianza non contraddice questo risultato}
+		Il test sulla varianza (test $F$) e il test sulla media (test $t$) verificano \textbf{due proprietà fisiche diverse} e hanno due ipotesi nulle distinte:
+		\begin{itemize}
+			\item \textbf{Test $F$ (varianze):} verifica $H_0: \sigma_1^2 = \sigma_2^2$. Se indica che le varianze sono diverse, il suo unico scopo è \textbf{far scegliere la formula corretta} per il passo successivo: non si può usare la varianza combinata $S_p$ (che assume omoschedasticità), ma si deve usare il \textbf{test $t$ di Welch} (che stima separatamente $\frac{S_1^2}{n_1} + \frac{S_2^2}{n_2}$ e corregge i gradi di libertà).
+			\item \textbf{Test $t$ di Welch (medie):} verifica $H_0: \mu_1 = \mu_2$.
+		\end{itemize}
+		
+		Due processi possono avere \textbf{precisione/dispersione diversa} ($\sigma_1^2 \neq \sigma_2^2$, quindi il test $F$ rifiuta l'uguaglianza delle varianze) ma essere \textbf{centrati sullo stesso valore medio} ($\mu_1 = \mu_2$, quindi il test di Welch restituisce $\text{p-value} > \alpha$ e non rifiuta l'uguaglianza delle medie).
+	\end{nota}
+	
+	\subsubsection{Potenza del test di Student}
+	La potenza di un test statistico è la probabilità di rifiutare l’ipotesi nulla quando essa è falsa,	cioè $1-\beta$ è l’affidabilità del test. Essa dipende ovviamente dalla dimensione dei campioni. È possibile calcolare le curve di potenza per diverse dimensioni dei campioni e per diverse
+	dimensioni di dello scarto relativo $\delta = (\mu_1-\mu_2)/\sigma$.
+	
+	\begin{figure}[H]
+		\centering
+		\includegraphics[width=0.75\linewidth]{potenza_t_test}
+		\caption{Potenza del t test, varia con $\alpha$ ed $n$}
+		\label{fig:potenza_t_test}
+	\end{figure}
+	
+	\begin{nota}
+		\begin{itemize}
+			\item La potenza del test diminuisce con la differenza tra le medie
+			\item La potenza del test aumenta con la dimensione dei campioni
+			\item La potenza del test aumenta con $\alpha$
+			\item Con $\alpha = 0.05$ e $n = 10$, la potenza del test è $\geq 0.9$ per $\delta \geq 1.5$
+		\end{itemize}
+	\end{nota}
+	
+	\subsection{Anomalie}
+	La raccolta dei dati relativi ad un campione può essere affetta da errori
+	\begin{itemize}
+		\item nell'operazione di misura
+		\item nell'operazione di trascrittura del dato
+	\end{itemize}
+	
+	Questi errori  hanno un’elevata probabilità di non concordare con il resto dei dati, cioè di essere troppo lontani dalla media in rapporto alla varianza tipica del processo.
+	Questi errori sono chiamati anomalie ed è buona norma identificarli ed eliminarli immediatamente dopo aver concluso la raccolta dei dati.
+	Le anomalie vengono chiamate in inglese \textbf{outlier}. Per individuare gli outlier ci sono vari metodi.
+	
+	\subsubsection{Metodo grafico, box-plot}
+	Il metodo più semplice per individuare gli outlier è il box-plot
+	
+	\begin{codiceR}{}
+# Carico la libreria Tidyverse, utile per grafici, manipolazione dati, lettura file e molto altro
+library(tidyverse)
+set.seed(0)
+
+tibble(  		         # Tabella di Tidyverse
+  d1=c(rnorm(10, 3, 0.5), 5),
+  d2=c(rnorm(10, 4.8, 0.8), 5)
+) %>%
+  pivot_longer(d1:d2) %>% 	# Modifico la tabella in modo "tidy"
+  ggplot(aes(x=name, y=value)) +  # Creo un grafico base
+  geom_boxplot() +		# Aggiungo la geometrica box-plot
+  labs(y="valore", x="campione")
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.7\linewidth]{boxplot}
+			\captionof{figure}{Individuazione dell'outlier tramite metodo grafico: box-plot}
+			\label{fig:boxplot}
+		\end{center}
+	\end{plotR}
+	
+	Analizzando il grafico:
+	\begin{itemize}
+		\item il box va dal primo al terzo quartile (metà dei dati)
+		\item la linea nel box è la mediana
+		\item i baffi vanno dal minimo al punto più lontano ma non oltre 1.5 volte l’interquartile
+		\item i punti oltre i baffi sono possibili outliers
+	\end{itemize}
+	
+	\subsubsection{Criterio di Chauvenet}
+	\hypertarget{es:chauvenet}{}
+	Non è un vero test ma un criterio in base al quale eliminare il punto più lontano dalla media.
+	Dato un campione $\langle x_1, x_2, \dots, x_n \rangle$ estratto da una popolazione con \textbf{distribuzione normale}, per ciascuna osservazione $x_i$ si calcola lo scarto standardizzato assoluto (punteggio $z$):
+	\[
+	z_i = \frac{|x_i - \bar{x}|}{S_x}
+	\]
+	Assumendo la normalità dei dati (e per $n$ sufficientemente grande), la variabile standardizzata segue approssimativamente una distribuzione normale standard $\mathcal{N}(0, 1)$. 
+	
+	La probabilità $P_i$ di osservare, per puro effetto del caso, uno scostamento dalla media almeno pari a $z_i$ in entrambe le direzioni (coda superiore e inferiore) è data da:
+	\[
+	P_i = 2 \cdot \left(1 - \Phi(z_i)\right) = 2 \cdot P(Z \ge z_i)
+	\]
+	dove $\Phi$ è la funzione di ripartizione (CDF) della normale standard.
+	
+	Su $n$ osservazioni complessive, il numero atteso di punti che cadono a una distanza dalla media maggiore o uguale a quella di $x_i$ è pari a $n \cdot P_i$. Secondo il \textbf{criterio di Chauvenet}, se risulta:
+	\[
+	n \cdot P_i < 0.5
+	\]
+	ovvero se la frequenza attesa di un tale evento è inferiore a mezzo punto sul campione totale, l'osservazione $x_i$ viene classificata come \textbf{outlier} e può essere scartata.
+	
+	\begin{esempio}
+		Su R non esiste nativamente una funzione che implementa il criterio di Chauvenet, pertanto bisogna crearlo da zero:
+		
+		\begin{codiceR}{}
+library(tidyverse)
+
+# Dati iniziali: campione di 10 elementi, 34.5 ovvio outlier
+df <- tibble(
+  x = c(1   , 2   , 3   , 4   ,  5   ,  6   ,  7   ,  8   ,  9   , 10  ),
+  y = c(2.1 , 3.9 , 6.2 , 7.8 , 34.5 , 12.1 , 14.0 , 16.2 , 17.9 , 20.1)
+)
+
+z <- abs(df$y - mean(df$y)) / sd(df$y) # Scarto standardizzato assoluto
+p <- 2 * pnorm(z, lower.tail = F)      # Probab. di osserv. una distanza dalla media di almeno z
+is_outlier <- length(df$y) * p < 0.5   # Se p è inferiore a 0.5 sul campione totale è un outlier
+df[!is_outlier,]                       # Prendo solo i valori non outlier
+		\end{codiceR}
+		
+		\begin{outputR}
+# A tibble: 9 × 2
+      x     y
+  <dbl> <dbl>
+1     1   2.1
+2     2   3.9
+3     3   6.2
+4     4   7.8
+5     6  12.1
+6     7  14  
+7     8  16.2
+8     9  17.9
+9    10  20.1
+		\end{outputR}
+		Si partiva con un campione di 10 valori, il risultato ottenuto è la stessa tabella senza il 5° elemento (outlier). Per verificare si può guardare il box-plot del campione iniziale:
+		
+		\begin{codiceR}{}
+tibble(
+  y = c(2.1, 3.9, 6.2, 7.8, 34.5, 12.1, 14.0, 16.2, 17.9, 20.1)
+) %>%
+  pivot_longer(y) %>%
+  ggplot(aes(x=name, y=value)) +
+  geom_boxplot() +
+  labs(y="valore", x="campione")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.7\linewidth]{boxplot_esempio}
+				\captionof{figure}{Verifica dell'outlier con box-plot}
+				\label{fig:boxplot_esempio}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+	\subsubsection{Test di Grubbs}
+	A differenza dei criteri empirici, il \textbf{test di Grubbs} è un vero e proprio \textbf{test d'ipotesi parametrico} utilizzato per individuare un singolo outlier in un campione estratto da una popolazione con \textbf{distribuzione normale}. Il sistema di ipotesi è definito come:
+	\begin{itemize}
+		\item $H_0$: il campione non contiene outlier (tutti i dati appartengono alla stessa popolazione normale).
+		\item $H_1$: l'osservazione più distante dalla media campionaria è un outlier (porta allo scarto del dato anomalo).
+	\end{itemize}
+	
+	Dato un campione di $n$ osservazioni $\langle y_1, y_2, \dots, y_n \rangle$ con media $\bar{y}$ e deviazione standard campionaria $S_y$, la statistica test $G_0$ misura il massimo scarto standardizzato dal valore medio:
+	$$G_0 = \frac{\displaystyle\max_{i=1,\dots,n} |y_i - \bar{y}|}{S_y}$$
+	
+	Al livello di significatività $\alpha$ (per un test bilaterale, che verifica anomalie sia in eccesso che in difetto), l'ipotesi nulla $H_0$ viene rifiutata, e il punto sospetto viene scartato, se $G_0$ supera il valore critico teorico:
+	$$G_0 > \frac{n-1}{n} \sqrt{\frac{t^2_{\alpha/(2n), \, n-2}}{n - 2 + t^2_{\alpha/(2n), \, n-2}}} \implies \text{Rifiuto } H_0$$
+	dove $t_{\alpha/(2n), \, n-2}$ indica il quantile superiore della distribuzione $t$ di Student con $n - 2$ gradi di libertà e area nella coda destra pari a $\frac{\alpha}{2n}$. Equivalentemente, in ambito computazionale si rifiuta $H_0$ quando $p\text{-value} < \alpha$.
+	
+	\begin{esempio}
+		Supponiamo di misurare $n = 10$ tempi di ciclo (in secondi) di una linea automatizzata e di ottenere il campione:
+		$$y = \langle 12.1, \; 11.9, \; 12.0, \; 12.2, \; 11.8, \; 12.1, \; 12.0, \; 11.9, \; 12.1, \; 14.8 \rangle$$
+		Il campione ha media $\bar{y} = 12.29\text{ s}$ e deviazione standard $S_y = 0.89\text{ s}$. L'osservazione più distante dalla media è $y_{10} = 14.8\text{ s}$, da cui la statistica test vale:
+		$$G_0 = \frac{|14.8 - 12.29|}{0.89} \approx 2.82$$
+		Fissato $\alpha = 0.05$ (con $n - 2 = 8$ gradi di libertà e $t_{0.0025, \, 8} = 3.833$), il valore critico teorico risulta $G_{\text{crit}} = 2.29$. Poiché $G_0 = 2.82 > 2.29$ (corrispondente a $p\text{-value} = 2.9429\cdot10^{-7} < 0.05$), si rifiuta $H_0$ e si scarta $y_{10} = 14.8\text{ s}$ come outlier.
+		
+		\begin{codiceR}{}
+library(outliers) # grubbs.test è in questa libreria
+
+y <- c(12.1, 11.9, 12.0, 12.2, 11.8, 12.1, 12.0, 11.9, 12.1, 14.8)
+
+# Esecuzione del test di Grubbs bilaterale
+res <- grubbs.test(y, type = 10, two.sided = TRUE)
+
+cat("Statistica G0:", round(res$statistic[1], 4), "\n")
+cat("p-value:      ", format.pval(res$p.value), "\n")
+		\end{codiceR}
+		
+		\begin{outputR}
+Statistica G0: 2.8202 
+p-value:       2.9429e-07 
+		\end{outputR}
+	\end{esempio}
+	
+	\subsection{Analisi di normalità}
+	I test visti fin qui assumono sempre che i campioni su cui si opera derivino da una distribuzione normale. 	Prima di effettuare un qualsiasi test, quindi, è necessario verificare l’ipotesi di normalità. Come per l’analisi delle anomalie, anche in questo caso è possibile utilizzare sia metodi grafici che test statistici.
+	
+	\subsubsection{Metodo grafico, istogramma}
+	\begin{codiceR}{}
+library(tidyverse)
+set.seed(0)
+n <- 3000 # Dimensione campione
+
+tibble(
+  c = rnorm(n, 10, 3) # Generazione di N valori, media 10, deviazione standard 3
+) %>%
+  ggplot(aes(x = c)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 13) +
+  # after_stat(density) modifica l'asse y da valori assoluti a densità (scala da 0 a 1)
+  geom_function(fun = dnorm, args = list(mean = mean(c), sd = sd(c)), color = 'red')
+  # Per riferimento si disegna la funzione normale associata a questo campione
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.7\linewidth]{istogramma}
+			\captionof{figure}{Verifica di normalità: istogramma}
+			\label{fig:istogramma}
+		\end{center}
+	\end{plotR}
+	
+	Analizzando il grafico si nota che l'andamento delle barre dell'istogramma (la distribuzione empirica di densità del campione) segue in modo simmetrico e molto fedele il profilo a campana della curva normale teorica sovrapposta in rosso, centrata attorno alla media campionaria $\bar{x} \approx 10$ e priva di code asimmetriche o valori anomali isolati. 
+	
+	Sebbene questo confronto visivo offra una chiara conferma qualitativa della normalità dei dati (favorita dall'elevata numerosità campionaria $n = 3000$), la resa grafica dell'istogramma dipende fortemente dal numero di bins (canne, rettangoli) scelto.
+	
+	Per il numero di bin si può usare o la formula di Sturges: $K = [\log_2 n] + 1$ o la formula di Scott: $h = 3.49s/\sqrt[3]{n}$ ($h$ è l’ampiezza della canna).
+	
+	\begin{esempio}
+		Le due formule differiscono perché Sturges dipende solo dalla numerosità $n$, mentre Scott dipende sia da $n$ (con crescita più rapida, $n^{1/3}$) sia dalla dispersione dei dati ($s$).
+		\begin{codiceR}{}
+library(tidyverse)
+library(patchwork) # Per mettere assieme i plot
+
+set.seed(42)
+n <- 2000
+
+# Campione con due picchi vicini per evidenziare la differenza di risoluzione
+df <- tibble(
+  x = c(rnorm(n / 2, 8, 1.2), rnorm(n / 2, 12, 1.2))
+)
+
+p_sturges <- ggplot(df, aes(x = x)) +
+  geom_histogram(
+    aes(y = after_stat(density)), # Densità
+    bins = nclass.Sturges(df$x), # Formula di Sturges
+    fill = "steelblue", color = "white") + # Colori del plot
+  labs(title = paste("Sturges (bins =",nclass.Sturges(df$x), ")")) # Titolo del grafico
+
+p_scott <- ggplot(df, aes(x = x)) +
+  geom_histogram(
+    aes(y = after_stat(density)), # Densità
+    bins = nclass.scott(df$x), # Formula di Scott
+    fill = "tomato", color = "white") + # Colori del plot
+  labs(title = paste("Scott (bins =", nclass.scott(df$x), ")")) # Titolo del grafico
+
+p_sturges + p_scott # Mostro i due grafici affiancati
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{numero_bins}
+				\captionof{figure}{Differenza tra formula di Sturges e formula di Scott}
+				\label{fig:numero_bins}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+	\subsubsection{Metodo grafico, quantile-quantile}
+	Sebbene l'istogramma offra una chiara conferma qualitativa della normalità dei dati (favorita dall'elevata numerosità campionaria), la resa grafica dell'istogramma dipende fortemente dal numero di bins scelto; per una verifica più rigorosa è quindi opportuno affiancarlo a un Q-Q plot (grafico quantile-quantile) o a un test formale (che vedremo in seguito).
+	
+	Il \textbf{Q-Q plot} confronta i \textbf{quantili empirici} del campione (asse $y$) con i \textbf{quantili teorici} di una distribuzione normale standard $\mathcal{N}(0,1)$ (asse $x$). Se i dati provengono effettivamente da una distribuzione normale, i punti sul grafico si dispongono approssimativamente lungo una retta di riferimento.
+	
+	Per comprendere il funzionamento del grafico, si consideri un campione di $n$ osservazioni:
+	\begin{enumerate}
+		\item Si ordinano i dati campionari in senso crescente: $x_{(1)} \le x_{(2)} \le \dots \le x_{(n)}$.
+		\item A ciascuna osservazione di rango $i \in \{1, \dots, n\}$ si associa la corrispondente probabilità cumulata empirica $f_i$.
+		\item Si calcolano i quantili teorici $q_i = \Phi^{-1}(f_i)$ dalla distribuzione normale standard.
+		\item Si traccia il grafico a dispersione delle coppie $(q_i, x_{(i)})$ e si sovrappone la \textbf{retta di riferimento}, costruita facendo passare una linea attraverso il primo quartile e il terzo quartile delle due distribuzioni.
+	\end{enumerate}
+	
+	\begin{codiceR}{}
+set.seed(0)
+N <- 10
+
+# Costruzione manuale della tabella dei quantili
+df <- tibble(
+  i = 1:N,
+  x = sort(rnorm(N)),                     # Osservazioni ordinate
+  f = (i - 3/8) / (N + 1 - 3/4),          # Probabilità cumulata
+  q = qnorm(f)                            # Quantili teorici N(0,1)
+)
+
+# Calcolo della retta passante per il I e III quartile (p = 0.25 e p = 0.75)
+x_q   <- qnorm(c(0.25, 0.75))                             # Quantile teorico
+y_q   <- as.vector(quantile(df$x, probs = c(0.25, 0.75))) # Quantile reale
+pts   <- tibble(x = x_q, y = y_q)                         # Salvo in tabella I e III quanitle
+
+# y = mx + q
+slope <- diff(y_q) / diff(x_q)   # Pendenza retta m
+int   <- y_q[1] - slope * x_q[1] # Intercetta retta q
+
+df %>%
+  ggplot(aes(x = q, y = x)) +
+  geom_abline(slope = slope, intercept = int) +                        # Disegno la retta
+  geom_point() +                                                       # Disegno i punti
+  geom_point(data = pts, aes(x = x, y = y), color = "red", size = 4) + # Evidenzio I e III quantile
+  labs(y = "Quantili reali (x)", x = "Quantili teorici (q)")           # Titoli assi
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.7\linewidth]{qq}
+			\captionof{figure}{Q-Q plot}
+			\label{fig:qq}
+		\end{center}
+	\end{plotR}
+	
+	Nella pratica, R automatizza l'intero procedimento tramite le funzioni \texttt{geom\_qq()} (che calcola e disegna i punti) e \texttt{geom\_qq\_line()} (che traccia la retta passante per i quartili).
+	
+	Confrontando un campione estratto da una distribuzione normale con uno estratto da una distribuzione uniforme si osserva chiaramente la capacità diagnostica del metodo:
+	\begin{itemize}
+		\item \textbf{Distribuzione normale:} i punti seguono fedelmente l'andamento lineare della retta di riferimento su tutto l'intervallo, con lievi oscillazioni casuali solo sulle code estreme.
+		\item \textbf{Distribuzione non normale (es. uniforme):} i punti si discostano sistematicamente dalla retta formando una curva a ``S'' (appiattimento alle estremità), segnale evidente dell'assenza di code gaussiane.
+	\end{itemize}
+	
+	\begin{codiceR}{}
+set.seed(0)
+N <- 100
+
+p2 <- tibble(
+  n = rnorm(N, mean = 5), # Campione normale
+  u = runif(N, 2, 8)      # Campione uniforme (non normale)
+) %>%
+  ggplot() +
+  geom_qq(aes(sample = n, color = "normale")) +       # Punti distrib. normale
+  geom_qq_line(aes(sample = n, color = "normale")) +  # Retta distrib. normale
+  geom_qq(aes(sample = u, color = "uniforme")) +      # Punti distrib. uniforme
+  geom_qq_line(aes(sample = u, color = "uniforme")) + # Retta distrib. uniforme
+  labs(color = "Distribuzione:", y = "Quantili reali", x = "Quantili teorici") # Titoli
+	\end{codiceR}
+	
+	\begin{plotR}
+		\begin{center}
+			\includegraphics[width=0.7\linewidth]{qq2}
+			\captionof{figure}{Q-Q plot: distribuzione normale vs distribuzione uniforme}
+			\label{fig:qq2}
+		\end{center}
+	\end{plotR}
+	
+	\subsubsection{Test del Chi-quadro}
+	Il test del Chi-quadro è un test d'ipotesi utilizzato per verificare se un campione di dati $\langle x_1, x_2, \dots, x_n \rangle$ proviene da una specifica distribuzione teorica scelta a priori (ad esempio normale, uniforme, esponenziale, ecc). Il sistema di ipotesi è:
+	\begin{itemize}
+		\item $H_0$: i dati seguono la distribuzione teorica ipotizzata.
+		\item $H_1$: i dati non seguono la distribuzione teorica ipotizzata.
+	\end{itemize}
+	
+	\begin{enumerate}
+		\item \textbf{Suddivisione in classi:} Si suddivide l'intervallo dei dati in $k$ classi (anche di ampiezza diversa tra loro), ciascuna con almeno $4\text{--}5$ osservazioni (condizione necessaria affinché l'approssimazione alla distribuzione $\chi^2$ sia valida).
+		\item \textbf{Frequenze osservate e attese:} Per ogni classe $i = 1, \dots, k$ si confrontano due quantità:
+		\begin{itemize}
+			\item $O_i$ (\textit{Observed}): il numero effettivo di dati del campione che cadono nella classe $i$.
+			\item $E_i$ (\textit{Expected}): il numero di dati che ci si aspetterebbe di trovare nella classe $i$ se $H_0$ fosse vera, calcolato tramite la funzione di ripartizione teorica ($E_i = n \cdot P_i$) (\hyperlink{es:chauvenet}{\textbf{[$\rightarrow$ la logica di base è uguale al criterio di Chauvenet]}}).
+		\end{itemize}
+		\item \textbf{Statistica test:} Più i dati reali si discostano dal modello teorico, maggiore sarà la differenza tra $O_i$ ed $E_i$. Si definisce quindi la statistica test:
+		\[
+		X_0^2 = \sum_{i=1}^{k} \frac{(O_i - E_i)^2}{E_i} \sim \chi^2_{k - p - 1}
+		\]
+	\end{enumerate}
+	
+	Sotto l'ipotesi nulla $H_0$, la statistica $X_0^2$ segue una distribuzione $\chi^2$ con $\nu = k - p - 1$ gradi di libertà, dove $p$ rappresenta il \textbf{numero di parametri della distribuzione stimati direttamente dal campione} (ad esempio, per verificare la normalità stimando media $\bar{x}$ e deviazione standard $S$ dai dati, si ha $p = 2$, quindi $\nu = k - 3$; se invece i parametri sono già noti a priori, $p = 0$).
+	
+	Trattandosi di un test monolaterale destro (scostamenti grandi portano a valori elevati di $X_0^2$), si rifiuta $H_0$ al livello di significatività $\alpha$ se $X_0^2 > \chi^2_{\alpha, \, k-p-1}$, ovvero quando $\text{p-value} < \alpha$.
+	
+	\begin{esempio}
+		Supponiamo di misurare una grandezza su $n = 100$ pezzi prodotti e di voler verificare al livello di significatività $\alpha = 0.05$ se i dati seguono una distribuzione normale, stimando dal campione media $\bar{x} = 10.0\text{ mm}$ e deviazione standard $S = 2.0\text{ mm}$ (quindi $p = 2$ parametri stimati).
+		
+		Suddividiamo i dati in $k = 5$ intervalli scelti in modo che ogni classe abbia una probabilità teorica $P_i = 0.20$ (ovvero $E_i = 100 \cdot 0.20 = 20$ osservazioni attese per classe, ampiamente sopra la soglia minima di $4\text{--}5$):
+		
+		\begin{center}
+			\begin{tabular}{ccccc}
+				\hline
+				\textbf{Classe} & \textbf{Intervallo (mm)} & \textbf{Osservati ($O_i$)} & \textbf{Attesi ($E_i$)} & $\dfrac{(O_i - E_i)^2}{E_i}$ \\
+				\hline
+				1 & $(-\infty, \, 8.32]$   & $22$ & $20$ & $0.20$ \\
+				2 & $(8.32, \, 9.49]$     & $22$ & $20$ & $0.20$ \\
+				3 & $(9.49, \, 10.51]$    & $17$ & $20$ & $0.45$ \\
+				4 & $(10.51, \, 11.68]$   & $18$ & $20$ & $0.20$ \\
+				5 & $(11.68, \, +\infty)$ & $21$ & $20$ & $0.05$ \\
+				\hline
+				\textbf{Totale} & & $\mathbf{100}$ & $\mathbf{100}$ & $\mathbf{X_0^2 = 1.10}$ \\
+				\hline
+			\end{tabular}
+		\end{center}
+		
+		I gradi di libertà risultano $\nu = k - p - 1 = 5 - 2 - 1 = 2$. Poiché la statistica calcolata $X_0^2 = 1.10$ è inferiore al valore critico $\chi^2_{0.05, \, 2} = 5.99$ (corrispondente a $\text{p-value} = 0.5769 > 0.05$), \textbf{non si rifiuta $H_0$}: il campione è compatibile con una distribuzione normale.
+		
+		\begin{codiceR}{}
+set.seed(0)
+x <- rnorm(100, mean = 10, sd = 2)
+
+# Definizione di k = 5 classi equiprobabili tramite i quantili teorici
+k <- 5
+breaks <- qnorm(seq(0, 1, length.out = k + 1), mean = mean(x), sd = sd(x))
+
+# Frequenze osservate (O_i) e attese (E_i)
+O <- table(cut(x, breaks = breaks))
+E <- rep(length(x) / k, k)
+
+# Calcolo statistica test e p-value con nu = k - 2 - 1 gradi di libertà
+df_nu <- k - 2 - 1
+X0_sq <- sum((O - E)^2 / E)
+p_val <- pchisq(X0_sq, df = df_nu, lower.tail = F)
+
+cat("Frequenze osservate (O_i):", as.vector(O), "\n")
+cat("Frequenze attese (E_i):   ", E, "\n")
+cat("Gradi di libertà (nu):    ", df_nu, "\n")
+cat("Statistica test X0^2:     ", round(X0_sq, 4), "\n")
+cat("p-value:                  ", round(p_val, 4), "\n")
+		\end{codiceR}
+		
+		\begin{outputR}
+Frequenze osservate (O_i): 22 22 17 18 21 
+Frequenze attese (E_i):    20 20 20 20 20 
+Gradi di libertà (nu):     2 
+Statistica test X0^2:      1.1 
+p-value:                   0.5769 
+		\end{outputR}
+	\end{esempio}
+	
+	\subsubsection{Test di Shapiro-Wilk}
+	Tra i test di normalità è quello con la potenza maggiore per un dato livello di significatività. La statistica di test è basata su una distribuzione anonima e nota solo numericamente. Per campioni sufficientemente grandi, il test è così potente da evidenziare anche piccole deviazioni dalla normalità, dovute ad esempio ad outliers. In questi casi è opportuno accompagnarlo con un grafico Q-Q per discriminare questi effetti.
+	
+	\begin{esempio}
+		Consideriamo due campioni estratti da una distribuzione normale $\mathcal{N}(10, 2^2)$ al livello di significatività $\alpha = 0.05$ (dove $H_0$: i dati sono distribuiti normalmente):
+		\begin{enumerate}
+			\item Un campione pulito di dimensione $n = 100$.
+			\item Un campione numeroso ($n = 2000$) in cui $1999$ osservazioni sono perfettamente normali e \textbf{un solo punto} è un outlier ($x_{2000} = 25$).
+		\end{enumerate}
+		
+		\begin{codiceR}{}
+library(tidyverse)
+set.seed(42)
+
+# 1. Campione normale pulito (n = 100)
+x_pulito <- rnorm(100, mean = 10, sd = 2)
+test_1   <- shapiro.test(x_pulito)
+
+# 2. Campione grande (n = 2000) con 1 solo outlier
+x_outlier <- c(rnorm(1999, mean = 10, sd = 2), 25)
+test_2    <- shapiro.test(x_outlier)
+
+cat("Campione pulito  -> W =", round(test_1$statistic, 4), "| p-value =",
+  round(test_1$p.value, 4), "\n")
+cat("Campione outlier -> W =", round(test_2$statistic, 4), "| p-value =",
+  format.pval(test_2$p.value), "\n")
+
+# Q-Q plot per discriminare l'effetto del singolo outlier
+tibble(x = x_outlier) %>%
+  ggplot(aes(sample = x)) +
+  geom_qq() +
+  geom_qq_line(color = "red") +
+  labs(x = "Quantili teorici", y = "Quantili reali")
+		\end{codiceR}
+		
+		\begin{outputR}
+Campione pulito  -> W = 0.9812 | p-value = 0.1654
+Campione outlier -> W = 0.9918 | p-value = 3.8885e-09
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{shapiro}
+				\captionof{figure}{Grafico Q-Q che smentisce il test di Shapiro-Wilk}
+				\label{fig:shapiro}
+			\end{center}
+		\end{plotR}
+		
+		Nel primo caso si ottiene un $\text{p-value} > 0.05$, quindi non si rifiuta $H_0$. Nel secondo caso, invece, l'elevata potenza del test su $n = 2000$ fa crollare il $\text{p-value}$ ben al di sotto di $\alpha$ portando al rifiuto di $H_0$; osservando il \textbf{Q-Q plot}, tuttavia, si nota subito che $1999$ punti giacciono perfettamente sulla retta teorica e che il rifiuto è causato esclusivamente dall'unico punto isolato in alto a destra.
+	\end{esempio}
+	
+	\subsection{Analisi della varianza}
+	Il test $t$ di Student permette di confrontare le medie di uno o due campioni quando il processo è regolato da un solo parametro di ingresso con al massimo due condizioni operative. Quando invece il processo dipende da un parametro con più di due condizioni, oppure da più parametri che agiscono contemporaneamente, il test di Student non è più sufficiente a isolare e quantificare il contributo delle singole variabili sul risultato finale.
+	
+	Per impostare correttamente l'analisi sperimentale si definiscono:
+	\begin{itemize}
+		\item Fattore: un parametro che determina il risultato di un processo. Può essere quantitativo (assume livelli rappresentabili da numeri reali, come una temperatura o una percentuale) oppure qualitativo (assume livelli non ordinati e non misurabili, come il tipo di materiale o il fornitore).
+		\item Trattamenti: i diversi livelli (o condizioni) assunti da un fattore.
+		\item Resa (yield): il valore misurato come uscita del processo, ovvero la risposta osservata nei campioni.
+	\end{itemize}
+	
+	\begin{esempio}
+		Supponiamo di voler studiare una lavorazione meccanica di tornitura per capire come migliorare la finitura superficiale dei pezzi prodotti:
+		\begin{itemize}
+			\item \textbf{Resa (\textit{yield}):} la rugosità superficiale $R_a$ misurata su ciascun pezzo lavorato (l'uscita del processo).
+			\item \textbf{Fattore:} il tipo di inserto utilizzato per la lavorazione (fattore \textit{qualitativo}), oppure la velocità di taglio impostata sul tornio (fattore \textit{quantitativo}).
+			\item \textbf{Trattamenti (o livelli):} le specifiche condizioni messe a confronto per quel fattore, ad esempio \textit{Utensile A}, \textit{Utensile B} e \textit{Utensile C} (nel caso del fattore qualitativo), oppure tre diverse velocità di taglio come $100\text{ m/min}$, $150\text{ m/min}$ e $200\text{ m/min}$ (nel caso del fattore quantitativo).
+		\end{itemize}
+	\end{esempio}
+	
+	Quando si vuole valutare l'effetto di un singolo fattore articolato su $a > 2$ livelli (trattamenti), eseguire molteplici test $t$ di Student a coppie aumenterebbe drasticamente la probabilità complessiva di commettere un errore di I tipo. Si ricorre quindi all'\textbf{Analisi della Varianza} (\textbf{ANOVA}, \textit{ANalysis Of VAriance}), che consente di confrontare simultaneamente tutte le medie dei trattamenti verificando se le variazioni osservate nella resa siano dovute all'effetto reale del fattore oppure al semplice rumore sperimentale.
+	
+	\subsubsection{Modelli statistici e formulazione delle ipotesi}
+	
+	Supponiamo di avere $a$ trattamenti (livelli del fattore) e di effettuare $n$ ripetizioni indipendenti per ciascun trattamento, per un totale di $N = a \cdot n$ osservazioni (piano bilanciato). Ogni singola misura di resa $y_{ij}$ (relativa all'$i$-esimo trattamento e alla $j$-esima ripetizione) può essere descritta tramite due formulazioni equivalenti:
+	
+	\begin{enumerate}
+		\item \textbf{Modello delle medie:}
+		\[
+		y_{ij} = \mu_i + \epsilon_{ij} \qquad \begin{cases} i = 1, 2, \dots, a \\ j = 1, 2, \dots, n \end{cases}
+		\]
+		dove $\mu_i$ rappresenta il valore atteso (componente deterministica) dell'$i$-esimo trattamento, mentre $\epsilon_{ij} \sim \mathcal{N}(0, \sigma^2)$ sono i residui (errore sperimentale casuale, indipendente e identicamente distribuito con media nulla e varianza $\sigma^2$ costante tra i trattamenti).
+		
+		\item \textbf{Modello degli effetti:} scomponendo la media di ciascun trattamento come $\mu_i = \mu + \tau_i$, si ottiene:
+		\[
+		y_{ij} = \mu + \tau_i + \epsilon_{ij} \qquad \begin{cases} i = 1, 2, \dots, a \\ j = 1, 2, \dots, n \end{cases}
+		\]
+		dove $\mu$ è la media complessiva di tutto l'esperimento e $\tau_i$ è l'effetto specifico dell'$i$-esimo trattamento (scostamento della media del trattamento rispetto alla media generale, con vincolo $\displaystyle\sum_{i=1}^a \tau_i = 0$).
+	\end{enumerate}
+	
+	L'obiettivo dell'ANOVA è stabilire se il fattore produce variazioni statisticamente significative sulla resa:
+	\[
+	\begin{cases}
+		H_0: \mu_1 = \mu_2 = \dots = \mu_a \quad (\text{oppure } \tau_1 = \tau_2 = \dots = \tau_a = 0) \\
+		H_1: \mu_i \neq \mu_j \text{ per almeno una coppia } (i, j) \quad (\text{oppure } \tau_i \neq 0 \text{ per almeno un } i)
+	\end{cases}
+	\]
+	In altri termini, l'ipotesi nulla $H_0$ afferma che i trattamenti non hanno alcun effetto (tutti i campioni provengono da popolazioni con la stessa media), mentre l'ipotesi alternativa $H_1$ afferma che \textbf{almeno un trattamento} differisce dagli altri.
+	
+	\subsubsection{Decomposizione della varianza e statistica test}
+	
+	Per semplificare la notazione delle somme e delle medie si definiscono:
+	\[
+	y_{i\cdot} = \sum_{j=1}^{n} y_{ij}, \qquad \bar{y}_{i\cdot} = \frac{y_{i\cdot}}{n} \quad (\text{somma e media dell'}i\text{-esimo trattamento})
+	\]
+	\[
+	y_{\cdot\cdot} = \sum_{i=1}^{a} \sum_{j=1}^{n} y_{ij}, \qquad \bar{y}_{\cdot\cdot} = \frac{y_{\cdot\cdot}}{N} \quad (\text{somma e media generale su } N = a\cdot n \text{ dati})
+	\]
+	
+	La variabilità complessiva dei dati attorno alla media generale è misurata dalla \textbf{somma quadratica totale corretta} ($SS_T$, \textit{Total Sum of Squares}):
+	\[
+	SS_T = \sum_{i=1}^{a} \sum_{j=1}^{n} (y_{ij} - \bar{y}_{\cdot\cdot})^2 = (N - 1) V(y_{ij})
+	\]
+	Aggiungendo e sottraendo la media di trattamento $\bar{y}_{i\cdot}$ all'interno del quadrato, il doppio prodotto si annulla poiché $\displaystyle\sum_{j=1}^n (y_{ij} - \bar{y}_{i\cdot}) = 0$, ottenendo l'\textbf{identità fondamentale dell'ANOVA}:
+	\[
+	\underbrace{\sum_{i=1}^{a} \sum_{j=1}^{n} (y_{ij} - \bar{y}_{\cdot\cdot})^2}_{SS_T} = \underbrace{n \sum_{i=1}^{a} (\bar{y}_{i\cdot} - \bar{y}_{\cdot\cdot})^2}_{SS_{tr}} + \underbrace{\sum_{i=1}^{a} \sum_{j=1}^{n} (y_{ij} - \bar{y}_{i\cdot})^2}_{SS_E}
+	\]
+	La variabilità totale $SS_T$ risulta così scomposta in due contributi ortogonali:
+	\begin{itemize}
+		\item $SS_{tr}$ (\textit{Treatments Sum of Squares}): misura la variabilità \textbf{tra i trattamenti} (quanto le medie dei singoli gruppi $\bar{y}_{i\cdot}$ si discostano dalla media generale $\bar{y}_{\cdot\cdot}$).
+		\item $SS_E$ (\textit{Error Sum of Squares}): misura la variabilità \textbf{interna ai trattamenti} (dispersione casuale delle ripetizioni $y_{ij}$ attorno alla propria media di gruppo $\bar{y}_{i\cdot}$, dovuta al solo errore sperimentale).
+	\end{itemize}
+	
+	\subsubsection{Teorema di Cochran e statistica $F_0$}
+	\begin{teorema}
+		Dividendo ciascuna somma quadratica per la varianza $\sigma^2$ dell'errore, si ottengono variabili distribuite come $\chi^2$:
+		$$\frac{SS_T}{\sigma^2} \sim \chi^2_{N-1}, \qquad \frac{SS_{tr}}{\sigma^2} \sim \chi^2_{a-1}, \qquad \frac{SS_E}{\sigma^2} \sim \chi^2_{N-a}$$
+		Per il \textbf{Teorema di Cochran}, poiché la somma dei gradi di libertà coincide con i gradi di libertà totali, ovvero $(a - 1) + (N - a) = N - 1$, le due variabili casuali $SS_{tr}/\sigma^2$ e $SS_E/\sigma^2$ sono \textbf{statistiche indipendenti}.
+		
+		Dividendo ciascuna somma quadratica per i rispettivi gradi di libertà si ottengono le \textbf{somme quadratiche medie} (\textit{Mean Squares}):
+		$$MS_{tr} = \frac{SS_{tr}}{a - 1}, \qquad MS_E = \frac{SS_E}{N - a}$$
+	\end{teorema}
+	Se l'ipotesi nulla $H_0$ è vera, entrambe le quantità stimano la medesima varianza $\sigma^2$ e il loro rapporto segue una distribuzione $F$ di Snedecor:
+	$$F_0 = \frac{MS_{tr}}{MS_E} = \frac{SS_{tr} / (a - 1)}{SS_E / (N - a)} \sim F_{a-1, \, N-a}$$
+	Se invece almeno un trattamento ha un effetto reale ($H_1$), $MS_{tr}$ risulta significativamente maggiore di $MS_E$, generando un valore elevato di $F_0$ e un $p\text{-value}$ piccolo ($p\text{-value} < \alpha$), che porta al rifiuto di $H_0$.
+	
+	\begin{esempio}
+		Si vuole studiare come la percentuale di fibre di cotone (fattore quantitativo articolato su $a = 5$ livelli: $15\%, 20\%, 25\%, 30\%, 35\%$) influenzi la resistenza a trazione (resa, in $\text{N}$) di un filato misto. Per ciascun livello vengono eseguite $n = 5$ prove ($N = 25$ osservazioni totali).
+		
+		\begin{codiceR}{}
+library(tidyverse)
+
+# Creazione del dataset sperimentale (a = 5 trattamenti, n = 5 ripetizioni)
+df <- expand.grid(Cotton = seq(15, 35, 5), Run = 1:5) %>% tibble()
+df$Strength <- c(
+ 7, 12, 14, 19,  7,
+ 7, 17, 18, 25, 10,
+15, 12, 18, 22, 11,
+11, 18, 19, 19, 15,
+ 9, 18, 19, 23, 11
+)
+
+# Visualizzazione tramite boxplot
+df %>%
+  ggplot(aes(x = factor(Cotton), y = Strength)) +
+  geom_boxplot() +
+  labs(
+    x = "Contenuto in cotone (%)",
+    y = "Resistenza a trazione (N)",
+    title = "Boxplot della resistenza per contenuto di cotone"
+  )
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{boxplot_cotone}
+				\captionof{figure}{Distribuzione della resistenza a trazione per ciascun livello di cotone (nota: con $n = 5$ punti per gruppo, eventuali outlier segnalati dal boxplot hanno valenza puramente indicativa)}
+				\label{fig:boxplot_cotone}
+			\end{center}
+		\end{plotR}
+		
+		Per eseguire l'ANOVA in R, è fondamentale convertire la variabile del fattore in tipo categorico (\texttt{factor(Cotton)}), altrimenti \texttt{lm()} la tratterebbe come variabile numerica continua eseguendo una regressione lineare anziché un confronto tra gruppi:
+		
+		\begin{codiceR}{}
+df <- df %>%
+  mutate(Cotton = factor(Cotton))         # Trasformo in factor
+df.lm <- lm(Strength ~ Cotton, data = df) # Modello di regressione lineare
+anova(df.lm)                              # Analisi della varianza
+		\end{codiceR}
+		
+		\begin{outputR}
+Analysis of Variance Table
+
+Response: Strength
+          Df Sum Sq Mean Sq F value    Pr(>F)    
+Cotton     4 475.76  118.94  14.757 9.128e-06 ***
+Residuals 20 161.20    8.06                      
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1z\
+		\end{outputR}
+		
+		Dalla tabella si ricavano immediatamente tutti i termini della decomposizione:
+		\begin{itemize}
+			\item $SS_{tr} = 475.76$ con $a - 1 = 4$ gradi di libertà $\implies MS_{tr} = 475.76 / 4 = 118.94$.
+			\item $SS_E = 161.20$ con $N - a = 20$ gradi di libertà $\implies MS_E = 161.20 / 20 = 8.06$ (stima della varianza dell'errore $\hat{\sigma}^2$).
+			\item Statistica test $F_0 = 118.94 / 8.06 = 14.76$, cui corrisponde $\text{p-value} = 9.13 \times 10^{-6} \ll 0.05$.
+		\end{itemize}
+		Poiché il $\text{p-value}$ è estremamente basso, si rifiuta $H_0$: la percentuale di cotone ha un effetto statisticamente significativo sulla resistenza a trazione.
+	\end{esempio}
+	
+	\begin{nota}
+		Controllare sempre la colonna dei gradi di libertà (\texttt{Df}) nella tabella ANOVA è fondamentale perché costituisce la verifica più rapida sulla corretta impostazione del modello statistico. In particolare, quando si lavora in R con un \textbf{fattore quantitativo} (come la percentuale di cotone), dimenticare di convertirlo in variabile categorica tramite \texttt{factor()} porta \texttt{lm()} a eseguire una regressione lineare anziché un'ANOVA, restituendo erroneamente $\texttt{Df} = 1$ invece di $a - 1$.\\
+		
+		Per un'ANOVA a un fattore con $a$ trattamenti (livelli) e $n$ ripetizioni per trattamento ($N = a \cdot n$ osservazioni totali), i gradi di libertà si ricavano sempre come segue:
+		\begin{itemize}
+			\item \textbf{Fattore / Trattamenti ($SS_{tr}$):} $\nu_{tr} = a - 1$ \quad (numero di livelli del fattore meno $1$).
+			\item \textbf{Residui / Errore ($SS_E$):} $\nu_E = N - a = a(n - 1)$ \quad (numero totale di osservazioni meno il numero di livelli).
+			\item \textbf{Totale ($SS_T$, controllo):} $\nu_T = \nu_{tr} + \nu_E = (a - 1) + (N - a) = N - 1$.
+		\end{itemize}
+	\end{nota}
+	
+	L'ANOVA, tuttavia, non specifica quali coppie di trattamenti differiscano tra loro; per rispondere a questa domanda occorre procedere con un'analisi tramite il \textbf{Test di Tukey}.
+	
+	\subsubsection{Test di Tukey}
+	Quando la tabella ANOVA porta al rifiuto dell'ipotesi nulla $H_0$, sappiamo che \textbf{almeno un trattamento} ha una media significativamente diversa dagli altri, ma il test $F$ non indica quali specifiche coppie di trattamenti differiscano tra loro. 
+	
+	Per individuarle non è corretto eseguire $\binom{a}{2}$ test $t$ di Student separati a coppie: così facendo, infatti, la probabilità complessiva di commettere almeno un errore di I tipo aumenterebbe drasticamente rispetto al livello nominale $\alpha$ scelto (poiché gli errori dei singoli test si combinano). Si ricorre pertanto al \textbf{Test di Tukey} (o \textit{Tukey's HSD, Honestly Significant Difference}), che controlla simultaneamente l'errore globale su tutti i confronti.
+	
+	Il test valuta contemporaneamente tutte le $\binom{a}{2}$ coppie di ipotesi per $i \neq j$:
+	$$H_0: \mu_i = \mu_j \quad \forall \, i \neq j \\$$
+	$$H_1: \mu_i \neq \mu_j$$
+	Assumendo campioni bilanciati di dimensione $n$ per ciascuno degli $a$ trattamenti, per ogni coppia $(i, j)$ si calcola la statistica test:
+	$$q_{0,ij} = \frac{|\bar{y}_{i\cdot} - \bar{y}_{j\cdot}|}{S_{p,ij}\sqrt{\dfrac{2}{n}}} \sim \Omega_{a, \, N-a}$$
+
+	dove $\Omega_{a, \, N-a}$ è la \textbf{distribuzione dell'intervallo studentizzato} (\textit{Studentized range}) parametrizzata dal numero di trattamenti $a$ e dai gradi di libertà dell'errore $k = N - a = a(n - 1)$, mentre $S_{p,ij}$ è la deviazione standard combinata (pari a $\sqrt{MS_E}$).
+	
+	Dalla funzione di ripartizione di $\Omega_{a, \, N-a}$ si ricava il $\text{p-value}$ corretto per ciascuna coppia e si costruiscono gli \textbf{intervalli di confidenza simultanei} al livello $1 - \alpha$ per la differenza tra le medie $\mu_i - \mu_j$:
+	$$\bar{y}_{i\cdot} - \bar{y}_{j\cdot} - q_{\alpha, \, a, \, N-a}\frac{S_{p,ij}}{\sqrt{n}} \;\le\; \mu_i - \mu_j \;\le\; \bar{y}_{i\cdot} - \bar{y}_{j\cdot} + q_{\alpha, \, a, \, N-a}\frac{S_{p,ij}}{\sqrt{n}}$$
+	
+	I risultati vengono solitamente rappresentati riportando gli intervalli di confidenza di tutte le coppie rispetto alla linea verticale dello $0$:
+	\begin{itemize}
+		\item Se l'intervallo di confidenza \textbf{contiene lo $0$} (è a cavallo della linea dello zero), la differenza tra i due trattamenti \textbf{non} è statisticamente significativa ($\text{p-value} > \alpha$).
+		\item Se l'intervallo \textbf{non contiene lo $0$} (giace interamente a destra o a sinistra dello zero), i due trattamenti hanno medie significativamente diverse ($\text{p-value} < \alpha$).
+	\end{itemize}
+	
+	\begin{nota}
+		Aumentando il livello di confidenza (ad esempio passando dal $95\%$ al $99\%$, quindi riducendo $\alpha$ da $0.05$ a $0.01$), il quantile critico $q_{\alpha, \, a, \, N-a}$ cresce e tutti gli intervalli di confidenza diventano \textbf{più ampi}: di conseguenza, più intervalli tenderanno a includere lo $0$ e il test risulterà più conservativo (richiederà differenze campionarie maggiori per dichiarare significativa una coppia).
+	\end{nota}
+	
+	\begin{esempio}
+		Riprendendo il dataset \texttt{df} dell'esempio precedente, il test si esegue tramite la funzione \texttt{TukeyHSD()} applicata al modello \texttt{aov()}:
+		
+		\begin{codiceR}{}
+# Calcolo del test di Tukey al 95% di confidenza
+tk <- TukeyHSD(aov(Strength ~ Cotton, data = df), conf.level = 0.95)
+print(tk)
+
+# Estrazione dei risultati per il grafico con ggplot2
+tk_df <- as.data.frame(tk$Cotton) %>%
+  rownames_to_column(var = "coppia")
+
+tk_df %>%
+  ggplot(aes(x = coppia, y = diff)) +
+  geom_hline(yintercept = 0, color = "red", linetype = "dashed") +
+  geom_point(size = 2.5) +
+  geom_errorbar(aes(ymin = lwr, ymax = upr), width = 0.2) +
+  coord_flip() +
+  labs(
+    x = "Coppia di trattamenti (% cotone)",
+    y = "Differenza tra le medie (N)",
+    title = "Tukey plot, intervallo di confidenza al 95%"
+  )
+		\end{codiceR}
+		
+		\begin{outputR}
+       diff         lwr        upr     p adj
+20-15   5.6   0.2270417 10.9729583 0.0385024
+25-15   7.8   2.4270417 13.1729583 0.0025948
+30-15  11.8   6.4270417 17.1729583 0.0000190
+35-15   1.0  -4.3729583  6.3729583 0.9797709
+25-20   2.2  -3.1729583  7.5729583 0.7372438
+30-20   6.2   0.8270417 11.5729583 0.0188936
+35-20  -4.6  -9.9729583  0.7729583 0.1162970
+30-25   4.0  -1.3729583  9.3729583 0.2101089
+35-25  -6.8 -12.1729583 -1.4270417 0.0090646
+35-30 -10.8 -16.1729583 -5.4270417 0.0000624
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{tukey_cotone}
+				\captionof{figure}{Intervalli di confidenza simultanei al $95\%$ del test di Tukey per le coppie di trattamenti: le coppie il cui intervallo non interseca lo $0$ (es. \texttt{30-15}, \texttt{25-20}) presentano una differenza statisticamente significativa}
+				\label{fig:tukey_cotone}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+	\hyperlink{es:inferenziale}{\textbf{[$\rightarrow$ Vai agli esempi della statistica inferenziale]}}
+	
+\end{document}

@@ -1,0 +1,244 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+	\section{Statistica descrittiva}
+	\subsection{Valore atteso e varianza}
+	Una popolazione ha un valore centrale chiamato \textbf{valore atteso} $\mu$ ed una \textbf{varianza} $\sigma^2$, ovvero una misura che indica quanto i valori di questa popolazione sono dispersi rispetto al valore atteso.
+	Calcolabili in questo modo:
+	
+	\noindent
+	% === MACRO-COLONNA 1: VALORE ATTESO ===
+	\begin{minipage}[t]{0.45\textwidth}
+		\centering
+		\textbf{Valore atteso ($\mu$)}\\[0.3em]
+		\hrule\vspace{0.5em}
+		% Sotto-colonna 1A (Discreto)
+		\begin{minipage}[t]{0.48\linewidth}
+			\centering
+			\footnotesize \textbf{Discreto}
+			\begin{equation*}
+				\mu = E(X) = \sum_{i=1}^{N} x_i p(x_i)
+			\end{equation*}
+		\end{minipage}
+		\hfill
+		% Sotto-colonna 1B (Continuo)
+		\begin{minipage}[t]{0.48\linewidth}
+			\centering
+			\footnotesize \textbf{Continuo}
+			\begin{equation*}
+				\mu = E(X) = \int_{-\infty}^{\infty} x f(x) \, dx
+			\end{equation*}
+		\end{minipage}
+		
+		\vspace{0.6em}
+		\raggedright\scriptsize
+		Ovvero la media ponderata di tutti gli esiti della popolazione.
+	\end{minipage}
+	\hfill
+	% === MACRO-COLONNA 2: VARIANZA ===
+	\begin{minipage}[t]{0.54\textwidth}
+		\centering
+		\textbf{Varianza ($\sigma^2$)}\\[0.3em]
+		\hrule\vspace{0.5em}
+		
+		% Sotto-colonna 2A (Discreta)
+		\begin{minipage}[t]{0.48\linewidth}
+			\centering
+			\footnotesize \textbf{Discreta}
+			\begin{equation*}
+				\sigma^2 = \operatorname{Var}(X) = \sum_{i=1}^{N} (x_i - \mu)^2 p(x_i)
+			\end{equation*}
+		\end{minipage}
+		\hfill
+		% Sotto-colonna 2B (Continua)
+		\begin{minipage}[t]{0.48\linewidth}
+			\centering
+			\footnotesize \textbf{Continua}
+			\begin{equation*}
+				\sigma^2 = \operatorname{Var}(X) = \int_{-\infty}^{\infty} (x - \mu)^2 f(x) \, dx
+			\end{equation*}
+		\end{minipage}
+		
+		\vspace{0.6em}
+		\raggedright\scriptsize
+		Dove $(x_i - \mu)^2$ è lo \textbf{scarto quadratico} rispetto a $\mu$; quanto più si scosta il valore $x_i$ da $\mu$ e più questo influenza la varianza $\sigma^2$ e quindi lo scarto quadratico medio $\sigma$.
+	\end{minipage}
+	\vspace{0.5cm}
+	
+	Dove $p(x_i)$ è la probabilità (o frequenza) e $f(x)$ è la densità di probabilità.
+	Dato che la probabilità totale deve sempre essere $100\%$: $\displaystyle\sum_{i=1}^{N} p(x_i) = 1$ e $\displaystyle\int_{-\infty}^{\infty} f(x) \, dx = 1$.
+	
+	La radice quadrata della varianza è lo scarto quadratico medio o \textbf{deviazione standard} $\sigma = \sqrt{\sigma^2}$.
+	
+	\begin{codiceR}{Varianza e deviazione standard}
+prova = c(1,2,3,4,6,8,10,20) # Vettore di prova
+var(prova) # Varianza
+sd(prova) # Deviazione standard
+	\end{codiceR}
+	
+	\begin{outputR}
+[1] 6.75
+[1] 6.158618
+	\end{outputR}
+	
+	\subsection{CDF e PDF}
+	La \textbf{probabilità} corrisponde al rapporto tra il numero di osservazioni di un dato valore ed il numero totale di osservazioni.
+	
+	La \textbf{densità di probabilità} è la derivata della probabilità di riscontrare un valore minore (o maggiore) di un dato valore.
+	
+	\begin{figure}[H]
+		\centering
+		\resizebox{0.7\textwidth}{!}{
+			\begin{tikzpicture}[>=latex, font=\small]
+				\node[anchor=south west, inner sep=0] at (0,0) {\includegraphics{CDF_PDF.png}};
+			\end{tikzpicture}
+		}
+		\caption{In questo esempio $x_0 = 0$}
+		\label{fig:cdf_pdf}
+	\end{figure}
+	
+	\textbf{CDF} (\textit{Cumulative Distribution Function}) è la \textbf{probabilità cumulata}:
+	\begin{equation*}
+		F(x_0) = P(X \leq x_0) = \int_{-\infty}^{x_0} f(x)\,dx
+	\end{equation*}
+	Rappresenta la probabilità che la variabile aleatoria $X$ assuma un valore minore o uguale a una soglia $x_0$.
+	
+	\textbf{PDF} (\textit{Probability Density Function}) è la \textbf{densità di probabilità}:
+	\begin{equation*}
+		f(x) = \frac{d}{dx} F(x)
+	\end{equation*}
+	In una variabile continua la probabilità di estrarre un singolo punto esatto è nulla ($P(X = x) = 0$). Di conseguenza, $f(x)$ non indica la probabilità del singolo punto, ma la \textbf{densità locale}: la probabilità che $X$ cada in un intervallo $[a, b]$ corrisponde all'area sottesa alla curva in quell'intervallo, ossia $P(a \leq X \leq b) = \int_{a}^{b} f(x)\,dx$ (istogrammi).
+	
+	\begin{esempio}
+		Si consideri una prova di trazione su $100$ provini di acciaio per determinarne il carico di rottura $X$ (in MPa). Ordinando i risultati in ordine crescente, è possibile costruire direttamente la \textbf{CDF} ($F(x_0)$) contando la frazione di provini che cedono al di sotto di una determinata soglia $x_0$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item A $x_0 = 300\text{ MPa}$, cedono $20$ provini su $100$: $F(300) = P(X \leq 300) = 0.20$ ($20\%$).
+			\item A $x_0 = 350\text{ MPa}$, cedono complessivamente $65$ provini: $F(350) = P(X \leq 350) = 0.65$ ($65\%$).
+		\end{itemize}
+		La curva della \textbf{CDF} nasce quindi in modo immediato dai dati cumulati e sale sempre da 0 a 1. 
+		
+		La \textbf{PDF} è la derivata di questa curva: rappresenta la pendenza locale della CDF, ovvero la densità con cui si concentrano i cedimenti attorno a ciascun valore di tensione. Dove la CDF sale più rapidamente (massima pendenza), la PDF presenta il suo picco.
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.85\linewidth]{CDF_PDF_esempio}
+			\caption{Confronto tra PDF e CDF per i dati di rottura dei provini.}
+			\label{fig:cdf_pdf_esempio}
+		\end{figure}
+	\end{esempio}
+	
+	\subsection{Covarianza e correlazione}
+	La \textbf{covarianza} è un indice di quanto due variabili aleatorie siano indipendenti.
+	$$\operatorname{Cov}(X,Y) = \sigma_{xy} = \frac{1}{N-1} \sum_{i=1}^{N} (x_i - \bar{x})(y_i - \bar{y}) = \frac{1}{N-1} \left( \sum_{i=1}^{N} x_i y_i - N \bar{x} \bar{y} \right)$$
+	Dove $N$ è il numero di osservazioni, $(x_i, y_i)$ sono i singoli valori misurati con medie $(\bar{x}, \bar{y})$, $(x_i - \bar{x})(y_i - \bar{y})$ è il prodotto dei loro scarti dal centro, e $\frac{1}{N-1}$ è il divisore che calcola la media non distorta del campione.\\
+	La \textbf{correlazione} indica la stessa cosa della covarianza, ma è più utile perché ha il vantaggio di essere compresa tra -1 ed 1.
+	$$\operatorname{Corr}(X,Y) = \rho_{xy} = \frac{\operatorname{Cov}(X,Y)}{\sigma_x \sigma_y}$$
+	Il rapporto normalizza la misura rendendola adimensionale e, dato che vale sempre $\vert{}\operatorname{Cov}(X,Y)\vert{} \le \sigma_x \sigma_y$, il numeratore non può mai superare il denominatore, vincolando $\rho_{xy} \in [-1, 1]$.
+	\begin{itemize}
+		\item $\operatorname{Corr}(X,Y)\approx\ 0\ \Rightarrow$ nessuna correlazione
+		\item $\operatorname{Corr}(X,Y)\approx\ 1\ \Rightarrow$ forte correlazione positiva (se aumenta $X$ aumenta $Y$)
+		\item $\operatorname{Corr}(X,Y)\approx-1 \Rightarrow$ forte correlazione negativa (se aumenta $X$ diminuisce $Y$)
+	\end{itemize}
+	
+	\begin{codiceR}{Covarianza e correlazione}
+prova = c(1,2,3,4,6,8,10,20)
+salame = c(5,3,7,5,9,8,8,2)
+cov(prova, salame) # Covarianza
+cor(prova, salame) # Correlazione [-1,1]
+	\end{codiceR}
+	
+	\begin{outputR}
+[1] -3.892857
+[1] -0.2496503
+	\end{outputR}
+	
+	Dalla correlazione si nota subito se le variabili sono correlate o meno; è difficile dare un significato alla covarianza non avendo una scala.
+	
+	\subsection{Campioni}
+	Se la popolazione è eccessivamente numerosa per essere analizzata (molti milioni o miliardi di valori), si possono campionare (estrarre casualmente) un numero sufficientemente grande di valori e questo comunque non altera le proprietà di distribuzione della popolazione.
+	Da una popolazione di $N$ elementi è possibile estrarre un numero di campioni di dimensione $n$ differenti seguendo il coefficiente binomiale:
+	$$\binom{N}{n} = \frac{N!}{(N-n)!\,n!} \qquad\text{con } N>n$$
+	\begin{nota}
+		Questa formula NON dice quanto deve essere grande almeno $n$ (per non perdere le proprietà della popolazione), ma solo quante combinazioni si possono fare con $n$ valori.
+	\end{nota}
+	\begin{esempio}
+		Da un lotto di $N = 5$ componenti meccanici numerati $\{1, 2, 3, 4, 5\}$, se ne vogliono estrarre $n = 3$ a caso per un collaudo qualitativo, senza considerare l'ordine di estrazione. 
+		
+		Il numero di possibili terne distinte estraibili è dato dal coefficiente binomiale:
+		\begin{equation*}
+			\binom{5}{3} = \frac{5!}{(5-3)! \, 3!} = \frac{5!}{2! \, 3!} = \frac{5 \cdot 4 \cdot 3 \cdot 2 \cdot 1}{(2 \cdot 1) \cdot (3 \cdot 2 \cdot 1)} = \frac{20}{2} = 10
+		\end{equation*}
+		Esistono quindi $10$ combinazioni possibili di campioni da sottoporre a test.
+	\end{esempio}
+	
+	\subsection{Stimatori e stime}
+	Fino ad adesso abbiamo parlato di popolazione intera, ma se si parla di campioni bisogna ridefinire gli operatori già visti (come la deviazione standard).\\
+	\textbf{Media} e \textbf{varianza campionaria} sono degli \textbf{stimatori}.
+	$$\text{Media:}\qquad \bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i$$
+	$$\text{Varianza campionaria:}\qquad S^2 = \frac{\displaystyle\sum_{i=1}^{n} (x_i - \bar{x})^2}{n-1}$$
+	
+	\begin{codiceR}{Media e mediana}
+prova = c(1,2,3,4,6,8,10,20)
+mean(prova) # Media
+median(prova) # Mediana
+	\end{codiceR}
+	
+	\begin{outputR}
+[1] 6.75
+[1] 5
+	\end{outputR}
+	
+	Dalla varianza campionaria si può quindi trovare la \textbf{deviazione standard} $S$ (campionaria).
+	Cambiando campione il valore stimato varia ogni volta (è una variabile aleatoria), ma all'aumentare di $n$ l'incertezza si riduce e le stime convergono con precisione sempre maggiore verso il parametro reale della popolazione.
+	\begin{esempio}
+		Si supponga di monitorare il diametro $X$ di un albero di trasmissione prodotto in serie, con valore nominale reale $\mu = 50\text{ mm}$ e deviazione standard $\sigma = 2\text{ mm}$.
+		
+		Estraendo ripetutamente campioni casuali di dimensione $n$ calcolando ogni volta la media campionaria $\bar{x}$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Per $n = 5$, $\bar{x}$ oscilla sensibilmente da un campione all'altro (elevata dispersione, $\sigma_{\bar{x}} = \sigma/\sqrt{5} \approx 0.89\text{ mm}$).
+			\item Aumentando la numerosità a $n = 25$ e $n = 100$, la dispersione delle stime si riduce drasticamente ($\sigma_{\bar{x}} = 0.40\text{ mm}$ e $0.20\text{ mm}$).
+		\end{itemize}
+		La stima $\bar{X}$ è quindi essa stessa una variabile aleatoria; all'aumentare di $n$, la sua varianza collassa verso zero e la distribuzione si stringe attorno al parametro reale $\mu$.
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.85\linewidth]{convergenza_stimatori}
+			\caption{Distribuzione della media campionaria $\bar{X}$ al variare di $n$ attorno al valore reale $\mu = 50$.}
+			\label{fig:convergenza_stimatori}
+		\end{figure}
+	\end{esempio}
+	
+	Nell'esempio si usa $\sigma$ perché rappresenta il parametro nominale teorico (vero) della popolazione, mentre $S$ indicherebbe la sua stima calcolata a posteriori sul singolo campione (ma a noi interessa stimare la popolazione intera).
+	
+	\subsection{Gradi di libertà (DoF)}
+	I \textbf{gradi di libertà} ($\nu$) indicano il numero di informazioni indipendenti disponibili per calcolare una grandezza statistica.
+	
+	Definita la somma dei quadrati degli scarti come \textbf{somma quadratica} (\textit{Sum of Squares}):
+	\begin{equation*}
+		SS = \sum_{i=1}^{n} (x_i - \bar{x})^2
+	\end{equation*}
+	pertanto la varianza campionaria è anche pari a $S^2 = \frac{SS}{\nu} = \frac{SS}{n-1}$.
+	
+	\noindent
+	Il motivo per cui i gradi di libertà sono $\nu = n-1$ risiede nel vincolo imposto dalla media $\bar{x}$:
+	\begin{equation*}
+		\sum_{i=1}^{n} (x_i - \bar{x}) = \sum_{i=1}^{n} x_i - n\bar{x} = 0
+	\end{equation*}
+	Poiché la somma di tutti gli scarti deve dare tassativamente zero, conoscendo i primi $n-1$ scarti l'ultimo è matematicamente vincolato e non libero di variare. Si divide quindi per $n-1$ (la quota reale di elementi indipendenti) per ottenere una stima corretta e non distorta di $\sigma^2$.
+	\begin{esempio}
+		Si supponga di misurare la lunghezza di $n = 3$ perni prodotti in officina e che la media campionaria calcolata sia fissata a $\bar{x} = 10\text{ mm}$.
+		
+		Gli scarti dalla media $(x_i - \bar{x})$ devono soddisfare il vincolo $\displaystyle\sum_{i=1}^{3} (x_i - \bar{x}) = 0$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Primo perno: $x_1 = 12\text{ mm} \implies (x_1 - \bar{x}) = +2\text{ mm}$
+			\item Secondo perno: $x_2 = 9\text{ mm} \implies (x_2 - \bar{x}) = -1\text{ mm}$
+		\end{itemize}
+		A questo punto il valore del terzo scarto non è più libero di variare:
+		\begin{equation*}
+			(+2) + (-1) + (x_3 - \bar{x}) = 0 \implies (x_3 - \bar{x}) = -1\text{ mm} \implies x_3 = 9\text{ mm}
+		\end{equation*}
+		Sebbene i dati raccolti siano $n = 3$, solo $n - 1 = 2$ scarti potevano assumere valori arbitrari; il terzo era rigidamente determinato dal vincolo della media $\bar{x}$. I gradi di libertà effettivi per il calcolo della varianza sono quindi $\nu = 2$.
+	\end{esempio}
+	
+\end{document}

@@ -1,0 +1,534 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+	\section{Distribuzioni}
+	\begin{esempio}
+		Due popolazioni possono condividere identica media e varianza pur avendo \textbf{forme} di densità (\textbf{distribuzioni}) completamente diverse.
+		
+		Si considerino due variabili aleatorie entrambe centrate in $\mu = 0$ e con varianza unitaria $\sigma^2 = 1$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Distribuzione Normale} $\mathcal{N}(0, 1)$: forma unimodale a campana, simmetrica, con code asintotiche che si estendono verso $\pm\infty$.
+			\item \textbf{Distribuzione Uniforme Continua} $\mathcal{U}(-\sqrt{3}, \sqrt{3})$: densità costante a blocco rettangolare, limitata rigorosamente nell'intervallo $[-\sqrt{3}, \sqrt{3}] \approx [-1.732, 1.732]$, con media $\mu = 0$ e varianza $\sigma^2 = \frac{(2\sqrt{3})^2}{12} = 1$.
+		\end{itemize}
+		Nonostante media e dispersione complessiva coincidano, il profilo di allocazione della probabilità è differente: la Normale addensa probabilità vicino al centro, mentre l'Uniforme la distribuisce in modo piatto ed equo su tutto il supporto.
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.85\linewidth]{stessa_media_varianza}
+			\caption{Confronto tra distribuzione Normale e Uniforme con stessi parametri ($\mu = 0$, $\sigma^2 = 1$).}
+			\label{fig:stessa_media_varianza}
+		\end{figure}
+	\end{esempio}
+	
+	Le distribuzioni si dividono in discrete e continue.
+	
+	\subsection{Distribuzioni discrete}
+	\subsubsection{Distribuzione binomiale (processo di Bernoulli)}
+	La distribuzione binomiale è una serie di $n$ eventi con risultati $z_1,z_2,\dots,z_n$ tali per cui:
+	\begin{itemize}
+		\item gli eventi $z_i$ sono indipendenti, non dipendono dai tentativi già fatti e non influenzano i successivi
+		\item ogni $z_i$ è rappresentabile con 0 o con 1 (insuccesso/successo)
+		\item la probabilità di successo di ciascun evento è costante e non varia nel tempo
+	\end{itemize}
+	e descrive la probabilità di ottenere $x\in [0,n]$ successi in $n$ eventi.
+	
+	\begin{definizione}[Distribuzione binomiale]
+		Si dice che $X \sim \operatorname{Binom}(n,p_s)$ o anche $X \sim \mathcal{B}(n,p_s)$ quando la probabilità è
+		$$p(x)=\binom{n}{x}p_{s}^{x}(1-p_s)^{n-x}\qquad x\in \{0,1,\dots,n\}$$
+		$$\mu =np_s \qquad \sigma^2=np_s(1-p_s)$$
+	\end{definizione}
+	
+	\begin{esempio}
+		Una linea di produzione automatizzata realizza connettori elettrici con una percentuale storica di difettosità costante pari al $5\%$ ($p_s = 0.05$). Da un lotto molto esteso vengono prelevati a caso $n = 10$ componenti indipendenti per un controllo di conformità.
+		$$p(x) = \binom{n}{x} p_s^x (1-p_s)^{n-x} = \binom{10}{x} (0.05)^x (0.95)^{10-x}$$
+		Ad esempio, la probabilità di trovare esattamente $x = 1$ pezzo non conforme è:
+		$$p(x = 1) = \binom{10}{1} (0.05)^1 (0.95)^9 \approx 0.3151 \quad (31.51\%)$$
+		I parametri teorici della distribuzione valgono:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso: $\mu = n p_s = 10 \cdot 0.05 = 0.5\text{ pezzi difettosi}$
+			\item Varianza: $\sigma^2 = n p_s (1-p_s) = 10 \cdot 0.05 \cdot 0.95 = 0.475$
+		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_binomiale}
+			\caption{Funzione di probabilità discreta per $X \sim \mathcal{B}(10, 0.05)$.}
+			\label{fig:distribuzione_binomiale}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dbinom(0:10, 10, 0.05)
+
+# dbinom(x, size, prob)
+# x: vettore di quantili
+# size: grandezza campione
+# prob: probabilità di successo
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsubsection{Distribuzione di Poisson (legge degli eventi rari)}
+	Probabilità di avere un numero $x\in \mathbb{N}$ di eventi che si verificano successivamente ed indipendentemente in un dato intervallo di tempo o spazio. Mediamente si verificano $\lambda \in \mathbb{R}^+$ eventi nello stesso intervallo.
+	\begin{definizione}[Distribuzione di Poisson]
+		Si dice che $X \sim \operatorname{Poisson}(\lambda)$ oppure $X \sim \mathcal{P}(\lambda)$ quando la probabilità è
+		$$p(x)=\frac{e^{-\lambda}\lambda^x}{x!}\qquad \forall x\in\mathbb{N}$$
+		$$\mu=\lambda \qquad \sigma^2=\lambda$$
+	\end{definizione}
+	
+	\begin{esempio}
+		Nel reparto di controllo qualità di un laminatoio, la verniciatura di piastre di acciaio presenta in media un tasso costante di $\lambda = 3$ micro-difetti superficiali ogni $10\text{ m}^2$.
+		La probabilità di osservare esattamente $x$ difetti è:
+		$$p(x) = \frac{e^{-\lambda}\lambda^x}{x!} = \frac{e^{-3}3^x}{x!} \qquad x = 0, 1, 2, \dots$$
+		Ad esempio, la probabilità di riscontrare esattamente $x = 2$ imperfezioni vale:
+		$$p(x = 2) = \frac{e^{-3}3^2}{2!} = \frac{0.0498\cdot9}{2} \approx 0.2240 \quad (22.40\%)$$
+		Proprietà caratteristiche della distribuzione di Poisson:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso: $\mu = \lambda = 3\text{ difetti}$
+			\item Varianza: $\sigma^2 = \lambda = 3 \implies \sigma = \sqrt{3} \approx 1.732\text{ difetti}$
+		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_poisson}
+			\caption{Funzione di probabilità discreta per $X \sim \mathcal{P}(\lambda = 3)$.}
+			\label{fig:distribuzione_poisson}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dpois(0:10, 3)
+
+# dpois(x, lambda)
+# x: vettore di quantili
+# lambda: vettore di medie
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsubsection{Distribuzione geometrica}
+	In un processo di Bernoulli, la probabilità di ottenere un successo dopo $x\in\mathbb{N}$ fallimenti.
+	\begin{definizione}[Distribuzione geometrica]
+		Si dice che $X \sim \operatorname{Geom}(p_s)$ oppure $X \sim \mathcal{G}(p_s)$ quando la probabilità è
+		$$p(x)=p_s(1-p_s)^x\qquad x\in\mathbb{N}$$
+		$$\mu=\frac{1-p_s}{p_s} \qquad \sigma^2=\frac{1-p_s}{p_s^2}$$
+	\end{definizione}
+	
+	\begin{esempio}
+		Un sistema di collaudo automatico testa in sequenza relè elettromeccanici. Ogni test costituisce una prova di Bernoulli (binomiale) indipendente: pezzo conforme ($0$, con probabilità $1-p_s$) o difettoso ($1$, successo dell'evento scarto, con probabilità costante $p_s = 0.20$).
+		La probabilità di osservare esattamente $x$ pezzi conformi prima del primo difettoso è:
+		$$p(x) = p_s(1 - p_s)^x = 0.20\cdot(0.80)^x \qquad x = 0, 1, 2, \dots$$
+		Ad esempio, la probabilità di scartare il componente dopo averne superati correttamente $x = 2$:
+		$$p(x = 2) = 0.20\cdot(0.80)^2 = 0.20\cdot0.64 = 0.128 \quad (12.8\%)$$
+		Parametri teorici della distribuzione:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso: $\mu = \frac{1-p_s}{p_s} = \frac{0.80}{0.20} = 4\text{ fallimenti prima del primo scarto}$.
+			\item Varianza: $\sigma^2 = \frac{1-p_s}{p_s^2} = \frac{0.80}{0.04} = 20 \implies \sigma = \sqrt{20} \approx 4.47$.
+		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_geometrica}
+			\caption{Funzione di probabilità discreta per $X \sim \mathcal{G}(p_s = 0.20)$ (numero di fallimenti prima del primo successo).}
+			\label{fig:distribuzione_geometrica}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dgeom(0:11, 0.2)
+
+# dpois(x, prob)
+# x: vettore di quantili
+# prob: probabilità di successo
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsection{Distribuzioni continue}
+	\subsubsection{Distribuzione uniforme}
+	Tutti i valori della variabile aleatoria $X$ hanno la stessa densità di probabilità (può essere anche discreta).
+	\begin{definizione}[Distribuzione uniforme]
+		Si dice che $X\sim\mathcal{U}(a,b)$ quando la PDF è
+		$$f(x) = \begin{cases}
+			\dfrac{1}{b-a} & \text{se } x \in [a, b] \\[1em]
+			0 & \text{altrimenti}
+		\end{cases}$$
+		$$\mu=\frac{a+b}{2}\qquad\sigma^2=\frac{(b-a)^2}{12}$$
+	\end{definizione}
+	
+	\begin{esempio}
+		Una troncatrice automatica taglia profilati estrusi in alluminio con una lunghezza nominale di $200\text{ mm}$. A causa del gioco meccanico della battuta, l'errore effettivo produce pezzi con lunghezza $X$ distribuita in modo equiprobabile nell'intervallo continuo $[198, 202]\text{ mm}$.
+		
+		La funzione di densità di probabilità (PDF) è costante su tutto l'intervallo:
+		$$f(x) = \dfrac{1}{b-a} = \dfrac{1}{202 - 198} = 0.25\text{ mm}^{-1} \qquad \text{se } x \in [198, 202], \qquad\text{altrimenti }f(x)=0$$
+		Ad esempio, la probabilità che un profilato tagliato rientri nella specifica ristretta $[199, 201]\text{ mm}$ è data dall'area sottesa al rettangolo:
+		$$P(199 \leq X \leq 201) = \int_{199}^{201} 0.25 \, dx = 0.25 \cdot (201 - 199) = 0.50 \quad (50\%)$$
+		Parametri teorici della distribuzione:\\[0.1px]
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso: $\mu = \dfrac{a + b}{2} = \dfrac{198 + 202}{2} = 200\text{ mm}$\\[0.1em]
+			\item Varianza: $\sigma^2 = \dfrac{(b - a)^2}{12} = \dfrac{4^2}{12} = \dfrac{16}{12} \approx 1.333\text{ mm}^2 \implies \sigma = \dfrac{4}{\sqrt{12}} \approx 1.155\text{ mm}$
+		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_uniforme}
+			\caption{Funzione di densità di probabilità per $X \sim \mathcal{U}(198, 202)$.}
+			\label{fig:distribuzione_uniforme}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dunif(200, min = 198, max = 202)
+
+# dunif(x, min, max)
+# x: vettore di quantili
+# min: estremo inferiore dell'intervallo
+# max: estremo superiore dell'intervallo
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsubsection{Distribuzione normale (Gaussiana)}
+	La probabilità di riscontrare valori via via più lontani dal valore atteso decresce asintoticamente a 0 (ma non è MAI nulla).
+	\begin{definizione}[Distribuzione normale]
+		Si dice che $X\sim\operatorname{Norm}(\mu,\sigma^2)$ oppure $X\sim\mathcal{N}(\mu,\sigma^2)$ quando la PDF è
+		$$f(x)=\frac{1}{\sigma\sqrt{2\pi}}e^{-\frac{1}{2}\left[\frac{x-\mu}{\sigma}\right]^2}$$
+	\end{definizione}
+	
+	\begin{esempio}
+		Una rettificatrice di precisione lavora spine cilindriche in acciaio con un diametro nominale $X$ che segue una distribuzione normale con media $\mu = 20\text{ mm}$ e deviazione standard $\sigma = 0.05\text{ mm}$.
+		
+		La funzione di densità di probabilità (PDF) è la campana di Gauss:
+		\begin{equation*}
+			f(x) = \frac{1}{\sigma \sqrt{2\pi}} e^{-\frac{1}{2}[\frac{x - \mu}{\sigma}]^2} = \frac{1}{0.05 \sqrt{2\pi}} e^{-\frac{(x - 20)^2}{2 \cdot 0.05^2} }
+		\end{equation*}
+		La tolleranza ammissibile per l'accoppiamento richiede un diametro compreso nell'intervallo $[19.95, 20.08]\text{ mm}$. Per calcolare la frazione di pezzi conformi $P(19.95 \leq X \leq 20.08)$, si standardizzano gli estremi tramite la trasformazione $Z = \frac{X - \mu}{\sigma}$:
+		$$z_1 = \frac{19.95 - 20}{0.05} = -1.00 \qquad z_2 = \frac{20.08 - 20}{0.05} = +1.60$$
+		Ricorrendo alla funzione di ripartizione della normale standard $\Phi(z)$ (ovvero calcolando la CDF)
+		si trova l'area sottesa alla campana, quindi la percentuale teorica del campione che cade all'interno di quell'intervallo:
+		\begin{equation*}
+			P(19.95 \leq X \leq 20.08) = \Phi(1.60) - \Phi(-1.00) = 0.9452 - 0.1587 = 0.7865 \quad (78.65\%)
+		\end{equation*}
+		Parametri della distribuzione:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso (simmetria e moda): $\mu = 20\text{ mm}$
+			\item Varianza e deviazione standard: $\sigma^2 = 0.0025\text{ mm}^2 \implies \sigma = 0.05\text{ mm}$
+			\item Regola empirica: il $68.27\%$ dei pezzi cade entro $\mu \pm 1\sigma$ ($[19.95, 20.05]\text{ mm}$), mentre il $99.73\%$ entro $\mu \pm 3\sigma$ ($[19.85, 20.15]\text{ mm}$).
+		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_normale}
+			\caption{Densità di probabilità per $X \sim \mathcal{N}(20, 0.05^2)$.}
+			\label{fig:distribuzione_normale}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dnorm(seq(20 - 4 * 0.05, 20 + 4 * 0.05, length.out = 1000), 20, 0.05)
+
+# dnorm(x, mean, sd)
+# x: vettore di quantili
+# mean: vettore di medie
+# sd: vettore di deviazioni standard
+		\end{codiceR}
+	\end{esempio}
+	
+	\begin{nota}
+		Posta la trasformazione lineare $Z = \frac{X - \mu}{\sigma} = \frac{1}{\sigma}X - \frac{\mu}{\sigma}$, si calcolano valore atteso e varianza:
+		$$E[Z] = E\left[\frac{X - \mu}{\sigma}\right] = \frac{1}{\sigma}\Big(E[X] - \mu\Big) = \frac{1}{\sigma}(\mu - \mu) = 0$$
+		$$V[Z] = V\left[\frac{X - \mu}{\sigma}\right] = \frac{1}{\sigma^2}V[X] = \frac{1}{\sigma^2} \cdot \sigma^2 = 1$$
+		Quindi $\displaystyle\frac{X-\mu}{\sigma}\sim\mathcal{N}(0,1)$ viene detta \textbf{normale standard}.
+	\end{nota}
+	
+	\begin{teorema}[del Limite Centrale]
+		stabilisce che la somma (o la media) di un numero elevato di variabili aleatorie indipendenti tende a distribuirsi secondo una \textbf{distribuzione normale}, indipendentemente dalla forma della distribuzione di partenza dei singoli elementi.\\
+		
+		Siano $X_1, X_2, \dots, X_n$ un insieme di $n$ variabili aleatorie \textbf{indipendenti e identicamente distribuite (IID)}, ciascuna con media $E(X_i) = \mu$ e varianza $\operatorname{Var}(X_i) = \sigma^2$ finite.
+		
+		Definita la variabile somma $Y = \sum_{i=1}^{n} X_i$, essa ha media $E(Y) = n\mu$ e varianza $V(Y) = n\sigma^2$.
+		
+		La variabile standardizzata associata:
+		\begin{equation*}
+			Z_n = \frac{Y - n\mu}{\sqrt{n\sigma^2}} = \frac{\bar{X} - \mu}{\sigma / \sqrt{n}}
+		\end{equation*}
+		converge in distribuzione a una normale standard $\mathcal{N}(0, 1)$ per $n \to +\infty$. Detta $F_n(z)$ la funzione di ripartizione di $Z_n$ e $\Phi(z)$ quella di $\mathcal{N}(0, 1)$:
+		\begin{equation*}
+			\lim_{n \to +\infty} \frac{F_n(z)}{\Phi(z)} = 1 \qquad \Big(\text{ossia } F_n(z) \to \Phi(z)\Big)
+		\end{equation*}\\
+		
+		Il teorema spiega perché la distribuzione gaussiana compare costantemente nei fenomeni naturali e nei processi industriali:
+		\begin{itemize}[leftmargin=*]
+			\item \textbf{Genesi dell'errore di misura:} Quando si misura una grandezza fisica (es. quota con calibro, tensione elettrica, temperatura, ecc), il valore letto è influenzato dalla sovrapposizione di innumerevoli piccoli disturbi indipendenti (vibrazioni meccaniche, oscillazioni termiche, rumore elettronico, giochi meccanici, parallasse dell'operatore).
+			\item \textbf{Convergenza universale:} Anche se ciascun singolo disturbo segue una distribuzione non normale o del tutto ignota (uniforme, discreta, asimmetrica, ecc), la loro \textbf{somma complessiva converge a una Gaussiana}. Per questo motivo gli errori casuali di misura si modellano quasi sempre come $\mathcal{N}(0, \sigma^2)$.
+			\item \textbf{Rapidità di convergenza:} Spesso la forma a campana emerge già con una decina di elementi ($n \approx 10$ se le distribuzioni di partenza sono simmetriche, convenzionalmente $n \ge 30$ nella maggior parte dei casi pratici).
+		\end{itemize}
+	\end{teorema}
+	
+	\subsubsection{Distribuzione Chi-quadro}
+	\`{E} la distribuzione di una somma di distribuzioni normali standard. Cioè, sia $x=z_1^2+z_2^2+\dots+z_k^2$, con $z_i\sim\mathcal{N}(0,1)\quad i=1,2,\dots,k$, allora la distribuzione di $x$ è una Chi-quadro. La somma delle normali $k$ è il numero di gradi di libertà della distribuzione.
+	\begin{definizione}[Distribuzione Chi-quadro]
+		Si dice che $x\sim\chi_k^2$ quando la PDF è
+		$$f(x)=\frac{1}{2^{k/2}\Gamma(k/2)}x^{k/2-1}e^{-y/2}$$
+		$$\mu=k\qquad\sigma^2=sk$$
+	\end{definizione}
+	
+	\begin{nota}
+		Generalmente non si utilizza la formula descritta sopra per studiare il fenomeno preso in considerazione, ma viene usata la "statistica di test per la varianza":
+		\begin{enumerate}[leftmargin=*, nosep]
+			\item \textbf{Definizione della somma quadratica ($SS$):}
+			Dato un campione di dimensione $k$, la somma dei quadrati degli scarti dalla media campionaria è:
+			\begin{equation*}
+				SS = \sum_{i=1}^{k} (y_i - \bar{y})^2
+			\end{equation*}
+			
+			\item \textbf{Normalizzazione e distribuzione $\chi^2$:}
+			Dividendo per la varianza della popolazione $\sigma^2$, si ottiene la somma dei quadrati delle variabili standardizzate con il vincolo imposto da $\bar{y}$:
+			\begin{equation*}
+				\frac{SS}{\sigma^2} = \sum_{i=1}^{k} \left( \frac{y_i - \bar{y}}{\sigma} \right)^2 \sim \chi^2_{k-1}
+			\end{equation*}
+			Poiché il calcolo di $\bar{y}$ vincola un grado di libertà ($\sum (y_i - \bar{y}) = 0$), i gradi di libertà residui sono $k - 1$.
+			
+			\item \textbf{Collegamento con la varianza campionaria ($S^2$):}
+			Ricordando che la varianza campionaria corretta è definita come $S^2 = \frac{SS}{k-1}$, si ricava per formula inversa:
+			\begin{equation*}
+				SS = (k-1) S^2
+			\end{equation*}
+			
+			\item \textbf{Statistica di test finale:}
+			Sostituendo $SS$ nella relazione del punto 2, si perviene all'espressione operativa utilizzata nei test di conformità:
+			\begin{equation*}
+				\chi^2_{\text{test}} = \frac{SS}{\sigma^2} = \frac{(k-1) S^2}{\sigma^2} \sim \chi^2_{k-1}
+			\end{equation*}
+		\end{enumerate}
+	\end{nota}
+	
+	\begin{esempio}
+		Un centro di lavoro CNC per fresatura di precisione deve garantire una deviazione standard massima sulle quote pari a $\sigma_0 = 0.02\text{ mm}$ (varianza nominale $\sigma_0^2 = 0.0004\text{ mm}^2$).
+		
+		Per verificare se l'usura dell'utensile ha peggiorato la precisione, il controllo qualità preleva un campione casuale di $n = 10$ pezzi, misurando una varianza campionaria pari a:
+		\begin{equation*}
+			s^2 = 0.00075\text{ mm}^2
+		\end{equation*}
+		Il valore misurato $s^2$ è superiore al limite teorico $\sigma_0^2$. Per stabilire se l'incremento sia una semplice oscillazione casuale del campione o se la macchina sia effettivamente fuori specifica, si calcola la statistica di test:
+		\begin{equation*}
+			\chi^2_{\text{oss}} = \frac{(n-1) s^2}{\sigma_0^2} = \frac{(10 - 1) \cdot 0.00075}{0.0004} = \frac{9 \cdot 0.00075}{0.0004} = 16.875
+		\end{equation*}
+		Sotto l'ipotesi che la macchina funzioni correttamente, la grandezza segue una distribuzione $\chi^2$ con $\nu = n - 1 = 9$ gradi di libertà:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso teorico: $E[\chi^2] = \nu = 9$.
+			\item Soglia critica di allarme (al $95\%$ di confidenza): $\chi^2_{0.05, \, 9} = 16.92$.
+		\end{itemize}
+		Dato che $\chi^2_{\text{oss}} = 16.88$ è molto prossimo alla coda critica di rifiuto, il processo si trova al limite di conformità e richiede un arresto cautelativo per taratura dell'utensile.
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{test_chiquadro_varianza}
+			\caption{Distribuzione $\chi^2(9)$ per il controllo della dispersionee.}
+			\label{fig:test_chiquadro_varianza}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dchisq(seq(0, 25, by = 0.5), df = 9)
+
+# dchisq(x, df)
+# x: vettore di quantili
+# df: gradi di libertà (nu = n - 1)
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsubsection{Distribuzione T di Student}
+	Siano due variabili aleatorie: $z\sim N(0,1),\ x\sim\chi_k^2$ allora la loro combinazione $x=\frac{z}{\sqrt{x/k}}$ è distribuita come una T di Student.
+	\begin{definizione}[Distribuzione T di Student]
+		Si dice che $x\sim T_k$ oppure $x\sim\mathcal{T}_k$ quando la PDF è
+		$$f(x)=\frac{\Gamma((k-1)/2)}{\sqrt{k\pi}\Gamma(k/2)}\frac{1}{((x^2/k)+1)^{(k+1)/2}}$$
+		$$\mu=0\qquad\sigma^2=\frac{k}{k-2}$$
+	\end{definizione}
+	
+	\begin{nota}
+		Questa distribuzione si impiega quando si effettuano inferenze sulla media di una popolazione normale ma la deviazione standard reale $\sigma$ è \textbf{incognita} e la numerosità campionaria $n$ è ridotta ($n < 30$). In questo scenario non è possibile applicare la normale standard $Z = \frac{\bar{X} - \mu}{\sigma/\sqrt{n}}$. Sostituendo $\sigma$ con la stima campionaria $S$, la statistica risultante segue una T di Student con $\nu = n - 1$ gradi di libertà:
+		$$T = \frac{\bar{X} - \mu}{S / \sqrt{n}} \sim t(\nu = n - 1)$$
+		Con campioni numerosi ($n>30$), la T di Student si comporta come la normale: $\displaystyle\lim_{k\rightarrow+\infty}t_k=\mathcal{N}(0,1)$.
+	\end{nota}
+	
+	\begin{esempio}
+		Un lotto di alberi motore richiede un carico di snervamento medio target pari a $\mu_0 = 500\text{ MPa}$. Per verificare la conformità senza distruggere troppi pezzi, si testa un piccolo campione di $n = 9$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Media campionaria: $\bar{x} = 492\text{ MPa}$
+			\item Deviazione standard campionaria corretta: $s = 12\text{ MPa}$
+		\end{itemize}
+		Non conoscendo la dispersione reale $\sigma$, si calcola la statistica di test empirica con gradi di libertà $\nu = 9 - 1 = 8$:
+		$$t_{\text{oss}} = \frac{\bar{x} - \mu_0}{s / \sqrt{n}} = \frac{492 - 500}{12 / \sqrt{9}} = \frac{-8}{4} = -2.00$$
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_t_student}
+			\caption{Confronto tra distribuzione $t$ di Student ($\nu = 2, 8$) e Normale standard $\mathcal{N}(0,1)$.}
+			\label{fig:distribuzione_t_student}
+		\end{figure}
+		
+		\begin{codiceR}{}
+dt(seq(-4, 4, by = 0.1), df = 8)
+
+# dt(x, df)
+# x: vettore di quantili
+# df: gradi di liberta' (nu = n - 1)
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsubsection{Distribuzione F di Snedecor}
+	Siano due variabili aleatorie: $x_u\sim\chi_u^2,\ x_v\sim\chi_v^2$. Si definisce $x=\frac{x_u/u}{x_v/v}$ che è distribuita come una F di Snedecor.
+	\begin{definizione}[Distribuzione F di Snedecor]
+		Si dice che $x\sim F_{u,v}$ oppure $x\sim\mathcal{F}_{u,v}$ quando la PDF è
+		$$f(x)=\frac{\Gamma(\frac{u+v}{2})(\frac{u}{v})^{u/2}x^{(u/2)-1}}{\Gamma(\frac{u}{2})\Gamma(\frac{v}{2})(\frac{u}{v}x+1)^{(u+v)/2}}$$
+		$$\mu=\frac{v}{v-2}\qquad\sigma^2=\frac{2v^2(u+v-2)}{u(v-2)^2(v-4)}$$
+	\end{definizione}
+	\begin{esempio}
+		Si vogliono confrontare due torni CNC (A e B) che lavorano lo stesso componente meccanico per verificare se garantiscano la medesima precisione dimensionale ($\sigma_A^2 = \sigma_B^2$).
+		
+		Si prelevano due campioni casuali indipendenti di pezzi lavorati:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Torno A: $n_A = 11$ pezzi $\implies \nu_1 = n_A - 1 = 10$, varianza campionaria $s_A^2 = 0.045\text{ mm}^2$
+			\item Torno B: $n_B = 16$ pezzi $\implies \nu_2 = n_B - 1 = 15$, varianza campionaria $s_B^2 = 0.018\text{ mm}^2$
+		\end{itemize}
+		Per verificare se il Tornio A sia significativamente meno preciso del Tornio B, si calcola la statistica di test ponendo per convenzione la varianza maggiore al numeratore:
+		\begin{equation*}
+			F_{\text{oss}} = \frac{s_A^2}{s_B^2} = \frac{0.045}{0.018} = 2.50
+		\end{equation*}
+		Sotto l'ipotesi di omogeneità delle varianze, la grandezza segue una distribuzione $\mathcal{F}$ con gradi di libertà $(\nu_1 = 10, \, \nu_2 = 15)$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item Valore atteso teorico: $E[F] = \frac{\nu_2}{\nu_2 - 2} = \frac{15}{13} \approx 1.154$.
+			\item Soglia critica di allarme (al livello di significatività $\alpha = 0.05$): $F_{0.05, \, 10, \, 15} = 2.54$.
+		\end{itemize}
+		Poiché il valore osservato $F_{\text{oss}} = 2.50$ è inferiore al valore critico di rigetto $2.54$, la differenza di variabilità osservata tra le due macchine può essere ancora attribuita al caso campionario con il $95\%$ di confidenza.
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.75\linewidth]{distribuzione_f_snedecor}
+			\caption{Distribuzione $\mathcal{F}(10, 15)$ con valore campionario osservato e regione critica di rifiuto.}
+			\label{fig:distribuzione_f_snedecor}
+		\end{figure}
+		
+		\begin{codiceR}{}
+df(seq(0.01, 5, by = 0.1), df1 = 10, df2 = 15)
+
+# df(x, df1, df2)
+# x: vettore di quantili
+# df1: gradi di liberta' del numeratore (nu_1 = n_1 - 1)
+# df2: gradi di liberta' del denominatore (nu_2 = n_2 - 1)
+		\end{codiceR}
+	\end{esempio}
+	
+	\subsubsection{PDF, CDF e Quantili (coda alta e bassa)}
+	Per orientarsi tra densità, probabilità cumulate e soglie critiche:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{PDF} $\rightarrow$ calcola l'altezza della campana (la concentrazione locale).
+		\item \textbf{CDF} $\rightarrow$ converte una \textbf{misura} in una \textbf{probabilità} (area).
+		\item \textbf{Quantile} $\rightarrow$ converte una \textbf{probabilità} (area) in una \textbf{misura} (soglia numerica).
+	\end{itemize}
+	
+	\begin{definizione}[CDF e Quantili: differenze operative]
+		Sia $X$ una variabile aleatoria continua con densità $f(x)$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{CDF a coda bassa ($P(X \le x_0)$):} calcola la percentuale di popolazione con valore \textbf{minore o uguale} alla soglia $x_0$ (area a sinistra):
+			$$F(x_0) = \int_{-\infty}^{x_0} f(x)\,dx$$
+			\textit{Uso tipico:} calcolo dei pezzi scartati per quota insufficiente o carico di rottura troppo basso.
+			
+			\item \textbf{CDF a coda alta ($P(X > x_0)$):} calcola la percentuale di popolazione con valore \textbf{maggiore} della soglia $x_0$ (area a destra):
+			$$P(X > x_0) = 1 - F(x_0) = \int_{x_0}^{+\infty} f(x)\,dx$$
+			\textit{Uso tipico:} calcolo dei pezzi che eccedono le dimensioni massime o verifiche termiche/pressorie.
+			
+			\item \textbf{Quantile a coda bassa ($x_p$):} individua la soglia fisica che lascia a sinistra una frazione $p$ di dati:
+			$$x_p = F^{-1}(p) \iff P(X \le x_p) = p$$
+			\textit{Uso tipico:} fissata una difettosità massima ammissibile (es. $1\%$), calcola la quota minima garantita.
+			
+			\item \textbf{Quantile a coda alta ($x_\alpha$):} individua la soglia critica superata solo da una frazione $\alpha$ di dati:
+			$$x_\alpha = F^{-1}(1 - \alpha) \iff P(X > x_\alpha) = \alpha$$
+			\textit{Uso tipico:} calcolo dei valori critici nei test d'ipotesi ($\chi^2$, $t$, $F$).
+		\end{itemize}
+	\end{definizione}
+	
+	\begin{esempio}
+		Si consideri un diametro nominale $X \sim \mathcal{N}(20, 0.05^2)$ [mm]:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{CDF coda bassa:} pezzi con diametro inferiore a $19.95\text{ mm}$:
+			$$P(X \le 19.95) = \Phi\left(\frac{19.95 - 20}{0.05}\right) = \Phi(-1.00) = 0.1587 \quad (15.87\%)$$
+			\item \textbf{CDF coda alta:} pezzi con diametro superiore a $20.08\text{ mm}$:
+			$$P(X > 20.08) = 1 - \Phi\left(\frac{20.08 - 20}{0.05}\right) = 1 - \Phi(1.60) = 1 - 0.9452 = 0.0548 \quad (5.48\%)$$
+			\item \textbf{Quantile coda bassa:} diametro sotto il quale cade l'$1\%$ dei pezzi ($p = 0.01$):
+			$$x_{0.01} = 20 + (-2.326) \cdot 0.05 = 19.884\text{ mm}$$
+			\item \textbf{Quantile coda alta:} soglia superata solo dal $5\%$ dei pezzi ($\alpha = 0.05$):
+			$$x_{\alpha=0.05} = 20 + (1.645) \cdot 0.05 = 20.082\text{ mm}$$
+		\end{itemize}
+		
+		\begin{figure}[H]
+			\centering
+			\includegraphics[width=0.85\linewidth]{pdf_cdf_quantili}
+			\caption{Rappresentazione di PDF, CDF (coda alta e bassa) e relativi quantili per $X \sim \mathcal{N}(20, 0.05^2)$.}
+			\label{fig:pdf_cdf_quantili}
+		\end{figure}
+	\end{esempio}
+	
+	\subsection{Funzioni di distribuzione in R}
+	In R le funzioni relative alle distribuzioni di probabilità seguono una convenzione standard basata sul prefisso unito alla radice del nome della distribuzione:
+	$$\texttt{[d|p|q|r][nome](\dots)}$$
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{ccll}
+			\toprule
+			\textbf{Prefisso} & \textbf{Tipologia} & \textbf{Funzione matematica associata} & \textbf{Descrizione} \\
+			\midrule
+			\texttt{d} & PDF / PMF & $f(x) \quad\text{o}\quad p(x)$ & Densità o probabilità puntuale nel valore $x$ \\
+			\texttt{p} & CDF & $F(q) = P(X \le q)$ & Probabilità cumulata a sinistra della soglia $q$ \\
+			\texttt{q} & Quantile & $F^{-1}(p) \implies P(X \le x_p) = p$ & Calcola il valore soglia $x$ data la probabilità $p$ \\
+			\texttt{r} & Random & $X_1, X_2, \dots, X_n \sim \text{Distr}$ & Genera un vettore di numeri pseudo-casuali \\
+			\bottomrule
+		\end{tabular}
+		%\caption{Significato operativo dei quattro prefissi in R.}
+		\label{tab:prefissi_distr_r}
+	\end{table}
+	
+	%\noindent
+	La combinazione tra prefissi e radici delle principali distribuzioni (continue e discrete) genera le funzioni operative di calcolo:
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{lllcc}
+			\toprule
+			\textbf{Radice} & \textbf{Distribuzione} & \textbf{Natura} & \textbf{Parametri tipici} & \textbf{Esempio CDF} \\
+			\midrule
+			\texttt{norm}  & Normale (Gaussiana) & Continua & \texttt{mean, sd}      & \texttt{pnorm(q, mean, sd)} \\
+			\texttt{unif}  & Uniforme continua   & Continua & \texttt{min, max}      & \texttt{punif(q, min, max)} \\
+			\texttt{t}     & $t$ di Student      & Continua & \texttt{df}            & \texttt{pt(q, df)} \\
+			\texttt{chisq} & Chi-quadro          & Continua & \texttt{df}            & \texttt{pchisq(q, df)} \\
+			\texttt{f}     & $F$ di Snedecor     & Continua & \texttt{df1, df2}      & \texttt{pf(q, df1, df2)} \\
+			\midrule
+			\texttt{binom} & Binomiale           & Discreta & \texttt{size, prob}    & \texttt{pbinom(q, size, prob)} \\
+			\texttt{pois}  & Poisson             & Discreta & \texttt{lambda}        & \texttt{ppois(q, lambda)} \\
+			\texttt{geom}  & Geometrica          & Discreta & \texttt{prob}          & \texttt{pgeom(q, prob)} \\
+			\bottomrule
+		\end{tabular}
+		%\caption{Radici delle distribuzioni notevoli implementate in R.}
+		\label{tab:radici_distr_r}
+	\end{table}
+	
+	\begin{nota}
+		Tutte le funzioni con prefisso \texttt{p} (CDF) e \texttt{q} (quantili) integrano il parametro booleano opzionale:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \texttt{lower.tail = TRUE} (default): calcola la coda bassa a sinistra ($P(X \le x)$). Si impiega quando l'evento critico è il \textbf{sottodimensionamento} o per la quota minima garantita (es. pezzi scartati perché troppo corti, carichi di snervamento inferiori alla soglia, percentili minimi di conformità).
+			\item \texttt{lower.tail = FALSE}: calcola direttamente la coda alta complementare a destra ($P(X > x)$), evitando perdite di precisione numerica rispetto al calcolo manuale $1 - F(x)$. Si impiega quando l'evento critico è il \textbf{superamento} di una soglia limite (es. pressioni/temperature di rottura, usura utensile, calcolo del $p$-value nei test statistici unilaterali destri o bilaterali come $\chi^2$ e $F$).
+		\end{itemize}
+	\end{nota}
+	
+	\begin{esempio}
+		Si consideri un test di affidabilità su un componente soggetto a una sollecitazione standardizzata $Z \sim \mathcal{N}(0, 1)$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Caso ingegneristico standard ($z = 2.00$):}
+			\begin{itemize}[nosep]
+				\item Quota di pezzi che reggono la prova ($Z \le 2$):
+				$$\texttt{pnorm(2, lower.tail = TRUE)} \implies 0.9772 \quad (97.72\%)$$
+				\item Quota di rotture critiche ($Z > 2$):
+				$$\texttt{pnorm(2, lower.tail = FALSE)} \implies 0.0228 \quad (2.28\%)$$
+			\end{itemize}
+			\item \textbf{Calcolo del quantile critico su coda alta ($\alpha = 0.001$):}
+			Per ricavare la soglia superata solo dallo $0.1\%$ dei componenti, si imposta direttamente la coda destra:
+			$$\texttt{qnorm(0.001, lower.tail = FALSE)} \implies +3.0902$$
+		\end{itemize}
+	\end{esempio}
+	
+	\hyperlink{es:distribuzioni}{\textbf{[$\rightarrow$ Vai agli esempi di calcolo su R delle distribuzioni]}}
+	
+\end{document}

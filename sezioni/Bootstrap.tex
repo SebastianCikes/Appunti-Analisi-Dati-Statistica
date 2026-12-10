@@ -1,0 +1,481 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+\section{Bootstrap}
+	L'espressione inglese \textit{to pull oneself up by one's bootstraps} significa letteralmente ``sollevarsi da terra tirandosi per le cinghie degli stivali'' e indica la capacità di costruire qualcosa partendo da risorse apparentemente minime. In ambito statistico, il \textbf{bootstrap} indica un insieme di tecniche computazionali di ricampionamento che consentono di ricostruire le proprietà di una popolazione e di effettuare inferenza statistica a partire da un singolo campione sperimentale.
+	
+	\subsection{Distribuzione campionaria e approcci al ricampionamento}
+		Supponiamo di voler stimare un parametro incognito $\theta$ di una popolazione (ad esempio il valore atteso $\mu$ o la mediana) mediante uno stimatore $\hat{\theta} = s(\mathbf{x})$, dove $s(\cdot)$ è una determinata funzione applicata alle $n$ osservazioni del campione $\mathbf{x} = \langle x_1, x_2, \dots, x_n \rangle$.
+		
+		\begin{definizione}[Distribuzione campionaria di una statistica]
+			Poiché dipende da un campione casuale, lo stimatore $\hat{\theta} = s(\mathbf{x})$ è a sua volta una \textbf{variabile aleatoria} caratterizzata da una propria funzione di ripartizione:
+			$$G(\theta) = P(\hat{\theta} < \theta)$$
+			La distribuzione $G$ è chiamata \textbf{distribuzione campionaria} della statistica $\hat{\theta}$ e la sua forma dipende da tre elementi:
+			\begin{itemize}[leftmargin=*, nosep]
+				\item la distribuzione $F$ della popolazione da cui è estratto il campione;
+				\item la funzione $s(\cdot)$ utilizzata per calcolare la statistica $\hat{\theta}$;
+				\item la numerosità $n$ del campione.
+			\end{itemize}
+		\end{definizione}
+		
+		La forma analitica esatta della distribuzione campionaria $G$ è nota soltanto per pochissime combinazioni di $F$, $s(\cdot)$ e $n$ (ad esempio per la media campionaria $\bar{x}$ di una popolazione normale $\mathcal{N}(\theta, \sigma^2)$, che segue esattamente la legge $\mathcal{N}(\theta, \sigma^2/n)$ per qualunque $n$).
+		
+		Nella maggior parte dei casi, tuttavia, $G$ è nota soltanto \textbf{asintoticamente} (cioè per $n \to +\infty$) grazie al \textbf{Teorema del Limite Centrale}:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item per la \textbf{media campionaria} $\bar{x}$ estratta da una popolazione non normale con media $\theta$ e varianza finita $\sigma^2$, la distribuzione tende a $\mathcal{N}(\theta, \sigma^2/n)$ al crescere di $n$;
+			\item per la \textbf{mediana campionaria} $\tilde{x}$ estratta da una popolazione continua con densità $f(\cdot)$, la distribuzione tende asintoticamente a $\mathcal{N}\!\left(\theta, \frac{1}{4 n f(\theta)^2}\right)$, ma con una velocità di convergenza sensibilmente inferiore rispetto alla media.
+		\end{itemize}
+		In molti problemi reali (campioni piccoli, distribuzioni asimmetriche o stimatori complessi definiti per via numerica), la distribuzione $G$ non è ricavabile nemmeno in forma asintotica. Per effettuare comunque inferenza su $\hat{\theta}$ si simulano nuovi campioni a partire dai dati disponibili secondo due strategie:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Bootstrap parametrico:} i nuovi campioni vengono generati da una distribuzione teorica $F$ di forma nota (assunta corretta a priori), i cui parametri vengono stimati dal campione originario (tipicamente media e varianza). Questo approccio presenta un limite rilevante: se la distribuzione teorica ipotizzata non rispecchia fedelmente la popolazione reale, i risultati risultano distorti.
+			\item \textbf{Bootstrap non-parametrico:} non si formula alcuna ipotesi sulla forma della distribuzione $F$; i nuovi campioni vengono generati direttamente dal campione originario mediante \textbf{campionamento casuale con reinserimento}.
+		\end{itemize}
+	
+	\subsection{Bootstrap non-parametrico}
+		Nel \textbf{bootstrap non-parametrico} si assume che la distribuzione della popolazione sia ignota e si tratta il campione originario $\mathbf{x}$ come una distribuzione empirica discreta in cui ciascuna delle $n$ osservazioni ha la medesima probabilità $1/n$ di essere estratta. Estraendo campioni con reinserimento, ogni replica bootstrap mantiene in media la stessa struttura distributiva (incognita) del campione di partenza.
+		
+		\begin{definizione}[Algoritmo di bootstrap non-parametrico]
+			Dato un campione originario $\mathbf{x} = \langle x_1, x_2, \dots, x_n \rangle$ di $n$ osservazioni e la relativa stima campionaria $\hat{\theta}_0 = s(\mathbf{x})$, la procedura di ricampionamento si articola in tre passi:
+			\begin{enumerate}[leftmargin=*, nosep]
+				\item si ricampiona $\mathbf{x}$ \textbf{con reinserimento} estraendo $n$ elementi, ottenendo il campione bootstrap $\mathbf{x}_i^* = \langle x_{i,1}^*, x_{i,2}^*, \dots, x_{i,n}^* \rangle$ (in cui alcuni valori originari possono comparire più volte e altri essere assenti);
+				\item si calcola la statistica sul campione ricampionato: $\hat{\theta}_i^* = s(\mathbf{x}_i^*)$;
+				\item si ripetono i primi due passi un numero elevato di volte $R$ (tipicamente $R \ge 10\,000$).
+			\end{enumerate}
+			\vspace{4pt}
+			L'insieme delle $R$ repliche bootstrap $\langle \hat{\theta}_1^*, \hat{\theta}_2^*, \dots, \hat{\theta}_R^* \rangle$, unito alla stima sul campione originario $\hat{\theta}_0$ (per un totale di $R + 1$ valori), costituisce la \textbf{distribuzione di bootstrap} che approssima empiricamente la distribuzione campionaria $G$ dello stimatore.
+		\end{definizione}
+		
+		\subsubsection{Inferenza dalla distribuzione di bootstrap}
+			Quando il numero di repliche $R$ è sufficientemente grande, è possibile studiare la distribuzione empirica delle stime $\hat{\theta}_i^*$ (e la corrispondente funzione di ripartizione empirica $\hat{G}$) per inferire le principali proprietà dello stimatore $\hat{\theta}$:
+			\begin{itemize}[leftmargin=*]
+				\item \textbf{Valore atteso:} si stima tramite la media aritmetica delle repliche bootstrap:
+				$$E[\hat{\theta}] \approx \overline{\hat{\theta}^*} = \frac{1}{R} \sum_{i=1}^{R} \hat{\theta}_i^*$$
+				\item \textbf{Distorsione (\textit{bias}):} misura lo scostamento sistematico tra il valore atteso stimato via bootstrap e la statistica calcolata sul campione originario:
+				$$\operatorname{Bias}(\hat{\theta}) = \overline{\hat{\theta}^*} - \hat{\theta}_0$$
+				Al crescere del numero di ricampionamenti $R$, la stima del \textit{bias} tende a stabilizzarsi attorno a un valore asintotico.
+				\item \textbf{Errore standard e varianza:} si stimano tramite la deviazione standard e la varianza campionaria delle repliche bootstrap:
+				$$\operatorname{SE}(\hat{\theta}) \approx S_{\hat{\theta}^*} = \sqrt{\frac{1}{R - 1} \sum_{i=1}^{R} \left(\hat{\theta}_i^* - \overline{\hat{\theta}^*}\right)^2}$$
+				\item \textbf{Intervallo di confidenza (metodo dei percentili):} fissato un livello di confidenza $1 - \alpha$ (tipicamente $95\%$, ovvero $\alpha = 0.05$), gli estremi $[L, U]$ dell'intervallo di confidenza per il parametro $\theta$ si ricavano direttamente dai quantili empirici inferiore e superiore della distribuzione di bootstrap:
+				$$L = Q_{\hat{\theta}^*}\!\left(\frac{\alpha}{2}\right), \qquad U = Q_{\hat{\theta}^*}\!\left(1 - \frac{\alpha}{2}\right)$$
+				ovvero individuando sull'asse delle ascisse della funzione di ripartizione empirica $\hat{G}$ i valori corrispondenti alle probabilità cumulate $\alpha/2$ e $1 - \alpha/2$.
+			\end{itemize}
+			
+			\begin{nota}
+				A differenza dell'intervallo di confidenza ricavato dal test $t$ di Student (che è sempre simmetrico attorno alla media campionaria perché assume la normalità dei dati), l'intervallo di confidenza bootstrap basato sui percentili \textbf{può essere asimmetrico}: esso riflette naturalmente l'eventuale asimmetria (\textit{skewness}) della popolazione di origine senza richiedere alcuna ipotesi distributiva.
+			\end{nota}
+			
+	\subsection{Bootstrap parametrico}
+		La tecnica bootstrap si estende direttamente anche alla stima di vettori di parametri $\mathbf{c} = (c_1, c_2, \dots, c_m)$ in modelli di regressione lineare o non lineare. In questo caso, ciascuna replica bootstrap consiste nel ricampionare con reinserimento le $N$ righe (coppie osservate $(x_i, y_i)$) del dataset originario e rieseguire l'adattamento del modello su ogni campione sintetico, ottenendo $R$ stime per ciascun parametro.
+		
+		Applicando il metodo dei percentili a ciascuna componente si ricavano gli intervalli di confidenza individuali $[L_j, U_j]$ per ogni parametro $c_j$ ($j = 1, \dots, m$). Per costruire una \textbf{banda di confidenza} attorno alla curva regredita $y = f(x; \, c_1, \dots, c_m)$:
+		\begin{enumerate}[leftmargin=*, nosep]
+			\item si generano tutte le $2^m$ combinazioni possibili degli estremi inferiori e superiori dei parametri $(L_j, U_j)$;
+			\item per ogni valore del predittore $x$, si valuta la funzione modello $f(x; \cdot)$ in corrispondenza di ciascuna delle $2^m$ combinazioni;
+			\item si individuano il valore minimo e il valore massimo tra le curve valutate, ottenendo rispettivamente il contorno inferiore e superiore della fascia di confidenza.
+		\end{enumerate}
+			
+		\begin{esempio}
+			Vogliamo studiare la mediana per una distribuzione uniforme.
+			
+			\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot) # Libreria per bootstrap
+set.seed(2)
+
+x <- runif(100, min = 1, max = 10) # Popolazione di n = 100 valori con distrib. unif. da 1 a 10
+B <- 50000 # Repliche di bootstrap (ricampionamento)
+
+# replicate(): valutazione ripetuta di un'espressione
+# Ci interessa trovare la mediana per B campionamenti:
+df <- tibble(
+  i = 1:B, # Indice
+  theta_star = replicate(B, median(sample(x, replace=T))) # Mediana per ogni ricampionamento
+)
+
+# Plot della distribuzione delle mediane dei campioni:
+df %>%
+  ggplot(aes(x = theta_star, y = after_stat(density))) +
+  geom_histogram(bins = nclass.Sturges(df$theta_star), fill = gray(0.5), color = 'black') +
+  geom_density(fill = 'red', alpha = 0.5) + # Stima della densità (continua)
+  geom_vline(xintercept = mean(df$theta_star))
+			\end{codiceR}
+			
+			\begin{plotR}
+				\begin{center}
+					\includegraphics[width=0.75\linewidth]{boot_density}
+					\captionof{figure}{Densità di distribuzione della mediana dei campioni.}
+					\label{fig:boot_density}
+				\end{center}
+			\end{plotR}
+			
+			\begin{codiceR}{}
+# ecdf() genera una funzione empirica CDF, questa può essere valutata in qualsiasi posizione:
+# ecdf(df$theta_star)(5), torna la percentuale di valori minori di quello inserito
+
+# Grafichiamo l'intervallo di confidenza della CDF, questo seve per quantificare e visualizzare
+# l'incertezza complessiva della curva regredita:
+ggplot() +
+  geom_function(fun = ecdf(df$theta_star), xlim = range(df$theta_star)) + # Disegno la CDF
+  # range() prende min e max della CDF
+  geom_vline(xintercept = quantile(df$theta_star, c(0.025, 0.975)), color = 'blue', linetype = 2)
+  # Le linee verticali rappresentano l'intervallo di confidenza al 95%, le calcolo con quantile()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{boot_CDF}
+				\captionof{figure}{CDF della mediana dei campioni.}
+				\label{fig:boot_CDF}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Nello specifico:
+mean(df$theta_star) # Valore atteso
+quantile(df$theta_star, c(0.025, 0.975)) # Intervallo di confidenza 95%
+# Non si può usare t.test() per calcolare l'intervallo di conf. perché il campione non è normale
+			\end{codiceR}
+			
+			\begin{outputR}
+[1] 5.048327
+
+    2.5%    97.5% 
+4.350755 6.055126
+			\end{outputR}
+		\end{esempio}
+			
+	\subsection{Vantaggi e limiti delle tecniche di bootstrap}
+		Rispetto ai metodi inferenziali classici di tipo analitico, il bootstrap presenta caratteristiche complementari:
+		\begin{itemize}[leftmargin=*]
+			\item \textbf{Assenza di ipotesi distributive (vantaggio):} consente di calcolare errori standard e intervalli di confidenza senza assumere la normalità o la simmetria dei dati sperimentali.
+			\item \textbf{Applicabilità universale (vantaggio):} può essere applicato a qualsiasi stimatore, incluse statistiche complesse calcolate mediante algoritmi numerici iterativi (come i parametri di una regressione ai minimi quadrati non lineari) per le quali non esistono formule analitiche esatte.
+			\item \textbf{Costo computazionale (limite):} trattandosi di un metodo puramente simulativo che richiede di ripetere il calcolo dello stimatore migliaia di volte ($R \approx 10^4\text{--}10^5$), può risultare oneroso in termini di tempo di calcolo quando la singola stima richiede un'ottimizzazione numerica complessa.
+			\item \textbf{Dipendenza dalla rappresentatività del campione (limite):} poiché il ricampionamento pesca esclusivamente dai valori osservati, il bootstrap non può ricostruire informazioni sulle code estreme della popolazione se il campione iniziale è troppo piccolo o non rappresentativo.
+		\end{itemize}
+		
+		\begin{esempio}
+			Vogliamo studiare la mediana per una distribuzione uniforme, questa volta con la libreria apposita.
+			
+			\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+set.seed(1)
+
+x <- runif(100, 1, 10) # Popolazione di n = 100 valori con distrib. unif. da 1 a 10
+B <- 50000 # Repliche di bootstrap (ricampionamento)
+
+# boot() esegue il ricampionamento con reinserimento
+# calcolando ad ogni replica la statistica di interesse
+data.b <- boot(
+  x, # Popolazione
+  statistic = \(sample, i) median(sample[i]),
+  # statistic richiede sempre una funzione con due argomenti (sample, i):
+  # - sample: il campione originario passato a boot()
+  # - i: vettore di indici estratti con reinserimento per costruire la replica
+  # sample[i] genera quindi il campione ricampionato, su cui calcoliamo la mediana
+  R = B # Numero di repliche bootstrap (ricampionamenti)
+)
+
+data.b$t0                  # Mediana di x
+mean(data.b$t)             # valore atteso
+mean(data.b$t) - data.b$t0 # bias
+sd(data.b$t)               # errore standard
+			\end{codiceR}
+			
+			\begin{outputR}
+[1] 5.390296
+[1] 5.549782
+[1] 0.1594855
+[1] 0.482679
+			\end{outputR}
+		\end{esempio}
+	
+		\begin{esempio}
+			Negli esempi sopra, abbiamo usato un numero di ricampionamenti pari a 50000. Qualcuno potrebbe chiedersi se questo è un numero alto o basso, per rispondere a questa domanda possiamo vedere qual è la differenza tra lo stesso bootstrap ma con diversi ricampionamenti.
+			
+			\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+set.seed(2)
+
+x <- runif(100, 1, 10)
+# Voglio calcolare il bias per un numero crescente di campionamenti
+bias <- tibble(R = NA, bias = NA)
+
+for(r in c(10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000)) {
+  # Ripeto il bootstrap per 10 ricampionamenti diversi
+  d.b <- boot(
+    x,
+    statistic = \(s, i) median(s[i]),
+    R = r
+  )
+  b <- mean(d.b$t) - d.b$t0
+  bias <- bias %>% add_case(R = r, bias = b) # add_case sinonimo di add_row
+}
+bias <- na.omit(bias)
+
+bias %>%
+  ggplot(aes(x = R, y = bias)) +
+  geom_line() +
+  geom_point() +
+  scale_x_log10(x) # Scala logaritmica
+			\end{codiceR}
+			
+			\begin{plotR}
+				\begin{center}
+					\includegraphics[width=0.75\linewidth]{boot_bias}
+					\captionof{figure}{Bias per numero crescente di ricampionamenti.}
+					\label{fig:boot_bias}
+				\end{center}
+			\end{plotR}
+			
+			Dal grafico si nota che, tendendo all'infinito, il bias si stabilizza asintoticamente. Si nota come, in questo caso, il bias a partire da 50000 in su rimanga circa invariato.
+		\end{esempio}
+		
+	\subsection{Regressione tramite Bootstrap}
+		Sebbene le funzioni classiche di regressione (\texttt{lm()} e \texttt{nls()}) forniscano già stime puntuali e intervalli di confidenza per i parametri, l'applicazione del ricampionamento \emph{bootstrap} permette di stimare l'incertezza dei coefficienti e costruire bande di confidenza senza dipendere dalle ipotesi parametriche tradizionali.
+		
+		\subsubsection{Confronto: approccio parametrico classico vs. Bootstrap}
+		
+		\begin{itemize}
+			\item \textbf{Quando usare la regressione classica (\texttt{lm}, \texttt{nls}):} è la scelta ideale quando le ipotesi sui residui sono rispettate (distribuzione normale a media nulla e omoschedasticità, ovvero varianza costante lungo tutto l'asse delle ascisse) e il campione ha dimensione adeguata. In queste condizioni gli intervalli analitici (\texttt{confint()}) sono esatti, immediati da calcolare e computazionalmente leggeri.
+			\item \textbf{Quando preferire il Bootstrap:}
+			\begin{enumerate}
+				\item \textbf{Violazione delle ipotesi sui residui:} in presenza di errori non gaussiani (code pesanti, forte asimmetria) o di eteroschedasticità, gli errori standard e i p-value parametrici risultano distorti. Il bootstrap ricampiona direttamente le coppie osservate $(x_i, y_i)$ preservando la struttura empirica dell'errore.
+				\item \textbf{Grandezze derivate complesse:} se l'obiettivo non è il singolo coefficiente ma una combinazione non lineare dei parametri (ad esempio l'intercetta sull'asse delle ascisse $x_0 = -a/b$ o il punto di soglia $E_{50}$ in un modello logistico), le formule analitiche per la propagazione dell'errore sono approssimate. Con il bootstrap basta calcolare la grandezza derivata dentro la funzione statistica per ottenerne direttamente la distribuzione empirica.
+				\item \textbf{Modelli non lineari (\texttt{nls}) e stimatori robusti:} nei modelli non lineari gli intervalli basati sull'approssimazione lineare locale possono essere imprecisi; il bootstrap consente di propagare l'incertezza dei singoli parametri fino alle bande di confidenza della curva (tramite la combinazione degli estremi degli intervalli).
+			\end{enumerate}
+		\end{itemize}
+		
+		\begin{esempio}
+			Si genera un campione lineare $y = a + b x + \varepsilon$ con $a = 10$, $b = 2$ e rumore gaussiano ($\sigma = 2$). Per applicare \texttt{boot()}, si definisce una funzione \texttt{linfit()} che calcola i coefficienti ai minimi quadrati tramite la pseudoinversa di Moore-Penrose (\texttt{MASS::ginv()}).
+			
+			\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+set.seed(1)
+
+# Definizione dei parametri "veri" della retta e della dimensione campionaria
+a <- 10
+b <- 2
+N <- 100
+
+# Generazione del campione
+data <- tibble(
+  x = runif(N, 0, 10),
+  y = a + b * x + rnorm(N, sd = 2)
+)
+
+# Definizione della funzione statistica da passare a boot().
+# Calcola i coefficienti della regressione lineare ai minimi quadrati in forma matriciale
+# (molto più veloce di lm() quando deve essere ripetuta 10.000 volte):
+linfit <- function(data) {
+  N <- length(data$x) # Numero di righe del campione passato in ingresso
+
+  # Costruisce la matrice del modello (design matrix) A di dimensioni N x 2:
+  # prima colonna di soli 1 (per l'intercetta a), seconda colonna con i valori di x (per b)
+  A <- matrix(c(rep(1, N), data$x), nrow = N, byrow = FALSE)
+
+  # Risolve il sistema ai minimi quadrati tramite la pseudoinversa di Moore-Penrose:
+  # beta = A^+ * y, convertendo il risultato matriciale in un vettore numerico semplice
+  res <- as.vector(MASS::ginv(A) %*% data$y)
+
+  names(res) <- c('a', 'b') # Assegna i nomi ai due coefficienti stimati
+  return(res) # Restituisce il vettore nominato c(a, b)
+}
+
+# Esegue la funzione sul campione originale per verificare le stime puntuali
+linfit(data)
+			\end{codiceR}
+			
+			\begin{outputR}
+       a        b 
+9.641349 2.062469
+			\end{outputR}
+			
+			Si esegue quindi il ricampionamento con $R = 10000$ repliche e si estraggono gli intervalli di confidenza al $95\%$ con il metodo dei percentili (\texttt{type = 'perc'}) per l'intercetta (\texttt{index = 1}) e la pendenza (\texttt{index = 2}):
+			
+			\begin{codiceR}{}
+# Esecuzione del ricampionamento bootstrap non parametrico:
+data.b <- boot(
+  data, # Dataframe originale da ricampionare
+  statistic = \(sample, i) linfit(sample[i, ]),
+  # Funzione anonima: boot passa il dataset e il vettore di indici casuali 'i' con reinserimento;
+  # sample[i, ] estrae le righe ricampionate
+  R = 10000 # Numero di repliche bootstrap (10.000 campioni)
+)
+
+# Calcolo degli intervalli di confidenza al 95% con il metodo dei percentili:
+boot.ci(data.b, type = 'perc', index = 1) # Intervallo per il 1° parametro restituito ('a')
+boot.ci(data.b, type = 'perc', index = 2) # Intervallo per il 2° parametro restituito ('b')
+			\end{codiceR}
+			
+			\begin{outputR}
+BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 10000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = data.b, type = "perc", index = 1)
+
+Intervals : 
+Level     Percentile     
+95%   ( 8.842, 10.501 )  
+Calculations and Intervals on Original Scale
+
+
+BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS
+Based on 10000 bootstrap replicates
+
+CALL : 
+boot.ci(boot.out = data.b, type = "perc", index = 2)
+
+Intervals : 
+Level     Percentile     
+95%   ( 1.921,  2.200 )  
+Calculations and Intervals on Original Scale
+			\end{outputR}
+			
+			Entrambi gli intervalli includono i valori reali dei parametri ($a = 10$ e $b = 2$) e risultano sovrapponibili a quelli ottenibili tramite \texttt{confint(lm(y $\sim$ x, data = data))}.
+		
+		\end{esempio}
+		
+		\begin{esempio}
+			Si considera un modello continuo e derivabile a tratti, costante fino a un istante di contatto $t_0$ e quadratico per $t \ge t_0$:
+			\[
+			f(t) = 
+			\begin{cases} 
+				\text{bias} & \text{se } t < t_0 \\
+				\text{bias} + a(t - t_0)^2 & \text{se } t \ge t_0 
+			\end{cases}
+			\]
+			Si genera il dataset sintetico con $t_0 = 2.5$, $\text{bias} = 3$, $a = 1$ e si adatta il modello tramite \texttt{nls()}:
+			
+			\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+library(boot)
+
+# Funzione che genera il campione
+f <- function(t, t0 = 0, bias = 0, a = 1) {
+  b <- -2 * a * t0
+  c <- bias + a * t0^2
+  y <- a * t^2 + b * t + c
+  return(ifelse(t < t0, bias, y))
+}
+
+set.seed(1)
+contact <- 2.5
+bias <- 3
+a <- 1
+
+# Generazione del campione
+data <- tibble(
+  t = seq(-10, 10, length.out = 100),
+  yn = f(t, contact, bias, a),
+  y = yn + rnorm(length(t), sd = 2)
+)
+
+# Normale regressione non lineare ai minimi quadrati
+fit <- nls(
+  y ~ f(t, t0, b, a),
+  start = list(t0 = 0, b = 0, a = 1),
+  data = data
+)
+summary(fit)
+			\end{codiceR}
+			
+			\begin{outputR}
+Formula: y ~ f(t, t0, b, a)
+
+Parameters:
+   Estimate Std. Error t value Pr(>|t|)    
+t0  2.50571    0.14758   16.98   <2e-16 ***
+b   3.25779    0.22222   14.66   <2e-16 ***
+a   0.99672    0.04765   20.92   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 1.813 on 97 degrees of freedom
+
+Number of iterations to convergence: 5 
+Achieved convergence tolerance: 1.9e-06
+			\end{outputR}
+			
+			Si incapsula la chiamata a \texttt{nls()} in una funzione \texttt{stats()} che restituisce il vettore dei tre coefficienti, la si passa a \texttt{boot()} e si estraggono gli estremi degli intervalli di confidenza al $95\%$ per ciascun parametro ($2^3 = 8$ combinazioni totali dei limiti inferiore e superiore):
+			
+			\begin{codiceR}{}
+# Funzione da passare a boot() che calcolerà la nls() dei ricampionamenti
+stats <- function(data) {
+  fit <- nls(
+    y ~ f(t, t0, b, a), # Funzione
+    start = list(t0 = 0, b = 0, a = 1), # Parametri iniziali
+    data = data # Campione in ingresso
+  )
+  return(coef(fit)) # Ci interessano solo i coefficienti
+}
+
+# Bootstrap
+data.b <- boot(
+  data,
+  statistic = \(sample, i) stats(sample[i, ]), # Funzione definita prima
+  R = 10000 # Da ripetere 10000 volte
+)
+
+# Estrazione dei coefficienti con boot.ci()
+ci <- list(
+  t0 = boot.ci(data.b, type = 'perc', index = 1)$percent[4:5],
+  bias = boot.ci(data.b, type = 'perc', index = 2)$percent[4:5],
+  a = boot.ci(data.b, type = 'perc', index = 3)$percent[4:5]
+)
+			\end{codiceR}
+			
+			Per tracciare la banda di confidenza lungo tutto l'asse $t$, per ogni ascissa si valutano tutte le $8$ combinazioni generate da \texttt{expand.grid(ci)} e si estraggono il valore minimo e massimo della funzione. Utilizzando \texttt{rowwise()} e \texttt{reframe()} si ottiene l'inviluppo in modo compatto:
+			
+			\begin{codiceR}{}
+data %>%
+  rowwise() %>% # Per ogni riga di "data" eseguo il seguente:
+  # reframe() esplode ogni singola riga del dataset in 8 righe,
+  # una per ciascuna combinazione degli estremi degli intervalli di confidenza
+  # Serve per generare tutte le curve estreme in un colpo solo
+  reframe(
+    # I primi tre sono i dati di "data"
+    t = t,
+    yn = yn,
+    y = y,
+    # expand.grid() crea la tabella da 8 righe con tutte le combinazioni limite dei parametri
+    expand.grid(ci) %>%
+      mutate(yv = f(t, t0, bias, a)) # Calcola i rispettivi 8 valori
+  ) %>%
+  summarize(
+    # Si usa first() dato che ogni valore è stato duplicato 8 volte
+    t = first(t),
+    yn = first(yn),
+    y = first(y),
+    # Non si sa a priori quale delle 8 combinazioni di parametri produce la curva più alta o
+    # più bassa per l'intervallo di confidenza
+    ymin = min(yv), # Quindi prendo il valore minore
+    ymax = max(yv), # E quello maggiore
+    .by = t
+  ) %>%
+  # Plot del campione, della regressione e dell'intervallo di confidenza
+  ggplot(aes(x = t)) +
+  geom_point(aes(y = y)) +
+  geom_line(aes(y = yn), color = 'red') +
+  geom_ribbon(aes(ymin = ymin, ymax = ymax), alpha = 1/3)
+			\end{codiceR}
+
+			\begin{plotR}
+				\begin{center}
+					\includegraphics[width=0.75\linewidth]{nls_boot}
+					\captionof{figure}{Regressione non lineare con banda di confidenza bootstrap ottenuta dall'inviluppo delle combinazioni degli intervalli dei parametri.}
+					\label{fig:nls_boot}
+				\end{center}
+			\end{plotR}
+			
+		\end{esempio}
+\end{document}

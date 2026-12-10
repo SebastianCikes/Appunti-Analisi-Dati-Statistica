@@ -1,0 +1,1139 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+	\section{Regressione}
+	Ogni modello matematico di un sistema o processo fisico dipende da un insieme di parametri costanti. Per rendere il modello utilizzabile a fini descrittivi o predittivi, tali parametri devono essere stimati adattando la funzione teorica alle osservazioni sperimentali (misure). L'operazione di adattamento (\textit{fit}) di un modello ai dati sperimentali prende il nome di \textbf{regressione}.
+	
+	\subsubsection{Basi della regressione}
+	
+	\begin{definizione}[Modello di regressione]
+		Un modello matematico di un sistema fisico può essere espresso nella forma generale:
+		$$y = f(x_1, x_2, \dots, x_n; \; c_1, c_2, \dots, c_m)$$
+		dove:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item $y$ è la \textbf{variabile dipendente} (o risposta / uscita del processo);
+			\item $x_1, x_2, \dots, x_n$ sono le $n$ variabili fisiche di ingresso, dette \textbf{regressori} o \textbf{predittori};
+			\item $c_1, c_2, \dots, c_m$ sono gli $m$ \textbf{parametri} (costanti incognite) del modello.
+		\end{itemize}
+		\vspace{4pt}
+		\textbf{Regredire il modello} significa effettuare misurazioni sperimentali della risposta $y$ per diversi valori dei predittori $x_i$ e determinare i valori dei parametri $c_j$ che minimizzano la distanza complessiva tra il modello teorico e le osservazioni sperimentali.
+	\end{definizione}
+	
+	In base al numero di variabili fisiche di ingresso si distinguono due casi:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Modello semplice ($n = 1$):} il sistema dipende da un unico predittore $x$.
+		\item \textbf{Modello multiplo ($n > 1$):} il sistema dipende da due o più predittori distinti ($x_1, x_2, \dots, x_n$).
+	\end{itemize}
+	
+	\begin{esempio}
+		La relazione polinomiale:
+		$$y = a + bx + cx^2$$
+		è un \textbf{modello semplice} (poiché compare un solo predittore fisico $x$) caratterizzato da $m = 3$ parametri incogniti ($a, b, c$).
+	\end{esempio}
+	
+	\begin{nota}
+		Non bisogna confondere il \textbf{numero di predittori} $n$ con il \textbf{numero di parametri} $m$ o con il \textbf{grado} della funzione: un modello può contenere termini di grado superiore al primo (come $x^2$) e avere più di due parametri, restando comunque un modello semplice ($n=1$) e lineare nei parametri.
+	\end{nota}
+	
+	\subsubsection{Tipi di regressione}
+	A seconda della struttura algebrica del modello $f(\cdot)$ rispetto ai parametri e della distribuzione degli errori sperimentali, si considerano tre approcci principali:
+	\begin{enumerate}[leftmargin=*]
+		\item \textbf{Regressione lineare:} il modello è una \textbf{combinazione lineare dei parametri} $c_j$ (mentre i predittori $x_i$ possono comparire anche con grado diverso da $1$ o tramite funzioni non lineari) e si assume che i residui seguano una distribuzione normale.
+		\item \textbf{Regressione lineare generalizzata (GLM):} estende la regressione lineare al caso in cui il modello resta lineare nei parametri, ma i residui non seguono una distribuzione normale bensì una distribuzione appartenente alla famiglia esponenziale (ad esempio binomiale o Poisson), collegata al modello tramite un'opportuna funzione di collegamento (\textit{link function}).
+		\item \textbf{Regressione ai minimi quadrati (non lineare):} i parametri $c_j$ sono combinati in modo \textbf{non lineare} all'interno del modello $f(\cdot)$ (ad esempio $y = c_1 e^{c_2 x}$), richiedendo di minimizzare direttamente la somma degli scarti quadratici per via analitica o numerica.
+	\end{enumerate}
+	
+	\subsection{Regressione lineare}
+	La \textbf{regressione lineare} si applica a qualsiasi modello che sia una \textbf{combinazione lineare nei parametri} incogniti $c_j$, indipendentemente dal grado o dalla forma funzionale con cui compaiono i predittori $x_i$ (che possono avere grado diverso da $1$ o comparire attraverso funzioni non lineari note).
+	
+	\subsubsection{Modello statistico e formulazione matriciale}
+	
+	\begin{definizione}[Modello statistico lineare]
+		Dato un campione di $N$ osservazioni sperimentali, il modello statistico del processo da regredire si definisce come:
+		$$y_i = f(x_{1i}, x_{2i}, \dots, x_{ni}; \; c_1, c_2, \dots, c_m) + \epsilon_i = \hat{y}_i + \epsilon_i \qquad i = 1, 2, \dots, N$$
+		dove:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item $i$ è l'indice di osservazione (con $N \ge m$);
+			\item $\hat{y}_i = f(\dots)$ è il \textbf{valore regredito} (o predizione del modello), che rappresenta la \textbf{componente deterministica} del processo;
+			\item $\epsilon_i = y_i - \hat{y}_i$ sono i \textbf{residui}, che rappresentano la \textbf{componente aleatoria} (rumore sperimentale).
+		\end{itemize}
+		\vspace{4pt}
+		Nella regressione lineare classica si assume l'\textbf{ipotesi di normalità e omoschedasticità dei residui}, ovvero che gli errori siano variabili aleatorie indipendenti e identicamente distribuite secondo una normale a media nulla e varianza costante $\sigma^2$:
+		$$\epsilon_i \sim \mathcal{N}(0, \sigma^2)$$
+	\end{definizione}
+	
+	Se la funzione $f(\cdot)$ è analitica e lineare nei parametri $c_1, \dots, c_m$, il sistema di $N$ equazioni può essere scritto in forma matriciale compatta:
+	$$\mathbf{y} = A\mathbf{k} + \boldsymbol{\epsilon}, \qquad \hat{\mathbf{y}} = A\mathbf{k}$$
+	dove:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item $\mathbf{y} = [y_1, y_2, \dots, y_N]^T \in \mathbb{R}^N$ è il vettore delle risposte osservate;
+		\item $\mathbf{k} = [c_1, c_2, \dots, c_m]^T \in \mathbb{R}^m$ è il vettore dei parametri incogniti da stimare;
+		\item $A \in \mathbb{R}^{N \times m}$ è la \textbf{matrice del disegno} (\textit{design matrix}), contenente i valori dei predittori (e delle loro eventuali potenze o trasformazioni note) valutati nelle $N$ osservazioni.
+	\end{itemize}
+	
+	Nel caso particolare di un \textbf{modello polinomiale semplice} di grado $p$ con un solo predittore $x$ ($m = p + 1$ parametri: $y_i = c_1 x_i^p + c_2 x_i^{p-1} + \dots + c_p x_i + c_{p+1} + \epsilon_i$), la matrice $A$ di dimensioni $N \times (p+1)$ assume la struttura:
+	$$A = \begin{bmatrix}
+		x_1^p  & x_1^{p-1} & \dots & x_1 & 1 \\
+		x_2^p  & x_2^{p-1} & \dots & x_2 & 1 \\
+		\vdots & \vdots    & \ddots & \vdots & \vdots \\
+		x_N^p  & x_N^{p-1} & \dots & x_N & 1
+	\end{bmatrix}$$
+	
+	\subsubsection{Risoluzione tramite pseudo-inversa}
+	Poiché in un esperimento reale $N > m$, la matrice $A$ è rettangolare e il sistema lineare $A\mathbf{k} = \mathbf{y}$ risulta sovradeterminato (non ammette soluzione esatta a causa del rumore $\boldsymbol{\epsilon}$). Per determinare il vettore $\mathbf{k}$ che minimizza la norma euclidea dei residui $\|\mathbf{y} - A\mathbf{k}\|_2^2$, si moltiplicano entrambi i membri a sinistra per $A^T$ ottenendo il sistema delle \textbf{equazioni normali}:
+	$$A^T A \, \mathbf{k} = A^T \mathbf{y}$$
+	La matrice quadrata $A^T A \in \mathbb{R}^{m \times m}$ è simmetrica e, purché le colonne di $A$ siano linearmente indipendenti, invertibile. Moltiplicando a sinistra per $(A^T A)^{-1}$ si ricava la stima dei parametri:
+	$$\mathbf{k} = (A^T A)^{-1} A^T \mathbf{y} = A^+ \mathbf{y}$$
+	dove la matrice $A^+ = (A^T A)^{-1} A^T$ prende il nome di \textbf{pseudo-inversa di Moore-Penrose}.
+	
+	\begin{nota}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Condizione sul numero di osservazioni ($N \ge m$):} dall'espressione della pseudo-inversa risulta evidente che la regressione è possibile solo se il numero di misure $N$ è almeno pari al numero di parametri $m$:
+			\begin{itemize}[leftmargin=*, nosep]
+				\item se $N < m$, il sistema è sottodeterminato ($\det(A^T A) = 0$) e ammette infinite soluzioni;
+				\item se $N = m$, la matrice $A$ è quadrata e la curva passa esattamente per tutti i punti sperimentali ($\epsilon_i = 0$): si parla di \textbf{interpolazione} e non di regressione statistica;
+				\item se $N > m$, il sistema è sovradeterminato e i $\nu = N - m$ gradi di libertà residui permettono di filtrare l'errore sperimentale e stimarne la varianza.
+			\end{itemize}
+			\item \textbf{Significato di ``lineare'':} la linearità riguarda esclusivamente la combinazione dei \textbf{parametri} $\mathbf{k}$. Anche in presenza di più predittori ($x_1, x_2, \dots$) o di termini non lineari nei predittori (come $x^2$, $\ln(x)$ o $\sin(x)$), se il modello resta lineare nei coefficienti $c_j$ è sempre riconducibile a $\mathbf{y} = A\mathbf{k} + \boldsymbol{\epsilon}$ e risolvibile tramite la pseudo-inversa.
+		\end{itemize}
+	\end{nota}
+	
+	\subsubsection{Specificazione delle formule in R e polinomi ortogonali}
+	In R, la funzione \texttt{lm()} utilizza la \textbf{notazione simbolica di Wilkinson-Rogers} per descrivere la struttura del modello lineare (ad esempio \texttt{y \textasciitilde{} x}, in cui l'intercetta è inclusa implicitamente). Quando si desidera regredire modelli polinomiali o contenenti funzioni non lineari dei predittori, occorre prestare attenzione a come R interpreta gli operatori algebrici all'interno delle formule:
+	
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{L'operatore identità \texttt{I()}:} all'interno di una formula di R, l'operatore \texttt{\^} non indica l'elevamento a potenza algebrico bensì l'ordine di interazione tra fattori (pertanto \texttt{x\textasciicircum 2} viene espanso come \texttt{x * x = x + x + x:x}, riducendosi al solo termine lineare \texttt{x}). Per forzare R a valutare un'espressione in senso strettamente matematico occorre racchiuderla nella funzione identità \texttt{I()}, scrivendo ad esempio:
+		\[
+		y_i = a + b x_i + c x_i^2 + \epsilon_i \quad \longrightarrow \quad \texttt{lm(y \textasciitilde{} x + I(x\textasciicircum 2), data = df)}
+		\]
+		
+		\item \textbf{La funzione \texttt{poly(x, d)} — polinomi ortonormali vs.\ grezzi:} per polinomi di grado $d$ elevato, scrivere manualmente tutti i termini \texttt{I(x\textasciicircum k)} risulta scomodo e numericamente sconveniente. La funzione \texttt{poly()} offre due modalità di costruzione della matrice del disegno $A$:
+		\begin{enumerate}[leftmargin=*, nosep]
+			\item \textbf{Polinomi ortonormali (\texttt{raw = FALSE}, impostazione predefinita):} R costruisce una base di polinomi ortogonali a norma unitaria anziché usare le potenze grezze $x, x^2, \dots, x^d$. Questo elimina la \textbf{multicollinearità numerica} (l'elevata correlazione tra $x$ e $x^2$ sullo stesso intervallo) e rende le stime dei coefficienti indipendenti tra loro: aumentando il grado del polinomio, i coefficienti dei gradi inferiori restano invariati ed è possibile valutare dal \texttt{summary()} la significatività statistica di ciascun ordine polinomiale separatamente dagli altri.
+			\item \textbf{Polinomi grezzi o canonici (\texttt{raw = TRUE}):} R utilizza direttamente le potenze naturali $x, x^2, \dots, x^d$ nella matrice $A$. I coefficienti restituiti coincidono esattamente con i parametri algebrici $(b, c, \dots)$ del polinomio nella sua forma analitica standard, ma risultano correlati tra loro (cambiando il grado del modello variano anche tutte le stime dei termini di grado inferiore).
+		\end{enumerate}
+	\end{itemize}
+	
+	\begin{esempio}
+		Si consideri il modello lineare di primo grado $y_i = a x_i + b + \epsilon_i$, caratterizzato da un solo predittore $x$ e $m = 2$ parametri ($a$ pendenza, $b$ intercetta). La formulazione matriciale è:
+		$$\begin{bmatrix}
+			x_1    & 1 \\
+			x_2    & 1 \\
+			\vdots & \vdots \\
+			x_N    & 1
+		\end{bmatrix}
+		\begin{bmatrix}
+			a \\
+			b
+		\end{bmatrix}
+		=
+		\begin{bmatrix}
+			y_1 \\
+			y_2 \\
+			\vdots \\
+			y_N
+		\end{bmatrix}$$
+		
+		In R la stima ai minimi quadrati si esegue tramite \texttt{lm()}, aggiungendo poi predizioni e residui al dataset con le funzioni \texttt{add\_predictions()} e \texttt{add\_residuals()} del pacchetto \texttt{modelr}:
+		
+		\begin{codiceR}{Regressione lineare semplice e visualizzazione dei residui}
+library(tidyverse)
+library(modelr) # Fornisce add_predictions() e add_residuals()
+
+set.seed(1)
+# Generazione di N = 10 osservazioni dal modello teorico y = 3 + 2x + rumore
+df <- tibble(
+  x = 1:10,
+  y = 3 + 2 * x + rnorm(length(x), sd = 3)
+)
+
+# Adattamento del modello lineare y = a*x + b
+df.lm <- lm(y ~ x, data = df)
+coef(df.lm)
+
+# Aggiunta dei valori regrediti (pred) e dei residui (resid) alla tabella
+df <- df %>%
+  add_predictions(df.lm) %>%
+  add_residuals(df.lm)
+
+# Grafico delle osservazioni, della retta regredita e dei residui
+ggplot(df, aes(x = x, y = y)) +
+  geom_line(aes(y = pred), color = "red") +
+  geom_linerange(aes(ymin = pred, ymax = pred + resid), color = "blue", linewidth = 1) +
+  geom_point(size = 2) +
+  labs(x = "x", y = "y", title = "Regressione lineare semplice e residui")
+		\end{codiceR}
+		
+		\begin{outputR}
+(Intercept)           x 
+   2.493529    2.164196 
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{reg_lineare_residui}
+				\captionof{figure}{Osservazioni sperimentali $(x_i, y_i)$ (punti neri), modello regredito $\hat{y}_i$ (retta rossa) e residui $\epsilon_i = y_i - \hat{y}_i$ (segmenti verticali blu).}
+				\label{fig:reg_lineare_residui}
+			\end{center}
+		\end{plotR}
+		
+		L'output di \texttt{coef(df.lm)} restituisce le stime $\hat{b} = 2.494$ (\texttt{(Intercept)}) e $\hat{a} = 2.164$ (\texttt{x}), prossime ai valori teorici ($b=3$, $a=2$) a meno della fluttuazione campionaria indotta da $\epsilon_i \sim \mathcal{N}(0, 3^2)$. Sul grafico, ciascun segmento blu evidenzia lo scarto verticale $\epsilon_i$ tra la misura sperimentale $y_i$ e la corrispondente predizione $\hat{y}_i$ sulla retta rossa.
+	\end{esempio}
+	
+	\subsubsection{Formulazione dei modelli con tilde e algebra delle formule in R}
+	In R, funzioni di modellazione come \texttt{lm()}, \texttt{glm()} e \texttt{aov()} utilizzano la \textbf{notazione simbolica di Wilkinson-Rogers} per descrivere la struttura del modello statistico mediante un oggetto \textit{formula} basato sull'operatore tilde (\texttt{\textasciitilde{}}).
+	
+	Considerando un modello polinomiale quadratico:
+	$$y = a + b x + c x^2 + \epsilon$$
+	la corrispondente sintassi in R si scrive come:
+	$$\texttt{y \textasciitilde{} x + I(x\textasciicircum 2)}$$
+	Secondo le seguenti regole di costruzione:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Variabile dipendente (sinistra di \texttt{\textasciitilde{}}):} specifica la risposta o uscita del processo ($y$, l'effetto);
+		\item \textbf{Operatore \texttt{\textasciitilde{}}:} si legge "è modellato in funzione di" e separa la risposta dai predittori (le cause);
+		\item \textbf{Intercetta implicita:} il termine costante ($a$) viene incluso automaticamente da R nella matrice del disegno $A$ (come colonna di $1$), senza doverlo dichiarare;
+		\item \textbf{Omissione dei parametri e dei residui:} i coefficienti incogniti ($a, b, c$) non compaiono nella formula perché sono proprio le incognite da stimare, mentre la componente aleatoria ($\epsilon$) è sottintesa nella struttura del modello statistico.\\
+	\end{itemize}
+	
+	All'interno di una formula di R, i simboli \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/} e \texttt{\textasciicircum} \textbf{non eseguono operazioni aritmetiche} sui vettori, ma operano come \textbf{operatori strutturali} per combinare i termini e generare le colonne della matrice $A$:
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{lll}
+			\toprule
+			\textbf{Sintassi} & \textbf{Espansione strutturale} & \textbf{Significato nel modello} \\
+			\midrule
+			\texttt{y \textasciitilde{} A + B} & $A + B$ & Effetti principali additivi (senza interazione) \\
+			\texttt{y \textasciitilde{} A : B} & $A : B$ & Solo termine di interazione tra $A$ e $B$ \\
+			\texttt{y \textasciitilde{} A * B} & \texttt{A + B + A:B} & Effetti principali più la loro interazione \\
+			\texttt{y \textasciitilde{} (A + B + C)\textasciicircum 2} & \texttt{A + B + C + A:B + A:C + B:C} & Tutti gli effetti fino all'ordine $2$ \\
+			\texttt{y \textasciitilde{} .} & Tutti i predittori del dataframe & Include additivamente tutte le colonne tranne $y$ \\
+			\texttt{y \textasciitilde{} x - 1} \text{ (o }\texttt{0 + x}\text{)} & $y = bx$ & Rimuove l'intercetta (passaggio per l'origine) \\
+			\bottomrule
+		\end{tabular}
+		\caption{Principali operatori simbolici nell'algebra delle formule di R.}
+		\label{tab:algebra_formule_r}
+	\end{table}
+	
+	\begin{nota}
+		\textbf{Perché \texttt{y \textasciitilde{} x\textasciicircum 2} non regredisce una parabola:} nell'algebra delle formule, l'operatore \texttt{\textasciicircum} indica il \textbf{grado di interazione} tra variabili e non l'elevamento a potenza. Di conseguenza, R espande \texttt{x\textasciicircum 2} come:
+		$$\texttt{x\textasciicircum 2} \;\equiv\; \texttt{x * x} \;\equiv\; \texttt{x + x + x:x}$$
+		Poiché il termine \texttt{x} ripetuto è ridondante e l'interazione di un predittore continuo con sé stesso (\texttt{x:x}) collassa al termine lineare \texttt{x}, l'istruzione \texttt{lm(y \textasciitilde{} x\textasciicircum 2)} esegue silenziosamente una \textbf{regressione lineare di primo grado} ($y = a + bx$), ignorando il termine quadratico.
+	\end{nota}
+	
+	Per forzare R a interpretare i simboli \texttt{+}, \texttt{-}, \texttt{*}, \texttt{/} e \texttt{\textasciicircum} nel loro significato \textbf{strettamente aritmetico} anziché come operatori strutturali, è necessario racchiudere l'espressione matematica all'interno della funzione identità \texttt{I()} (\textit{AsIs}). In questo modo R calcola prima il valore numerico dell'espressione elemento per elemento e inserisce il risultato come nuova colonna nella matrice del disegno $A$:
+	
+	\begin{codiceR}{Confronto tra algebra simbolica e algebra aritmetica con I()}
+# 1. Equivalenza tra operatore * ed espansione esplicita (fattori con interazione)
+lm(Response ~ Material * Temperature, data = df)
+lm(Response ~ Material + Temperature + Material:Temperature, data = df) # Identico al precedente
+
+# 2. Differenza tra ^ simbolico e I(^) aritmetico su un predittore numerico
+lm(y ~ x^2, data = df)          # ERRORE SILENZIOSO: equivalente a lm(y ~ x) (1° grado)
+lm(y ~ x + I(x^2), data = df)   # CORRETTO: regredisce y = a + b*x + c*x^2 (2° grado)
+lm(y ~ I(x + z), data = df)     # Regredisce y = a + b*(x + z) (un solo parametro b per la somma)
+	\end{codiceR}
+	
+	\subsection{Regressione ai minimi quadrati (non lineare)}
+	Quando la funzione modello $f(\cdot)$ \textbf{non è lineare nei parametri} $c_1, c_2, \dots, c_m$ (ad esempio in modelli esponenziali come $y = c_1 e^{c_2 x}$ o funzioni definite a tratti con soglie incognite), non è più possibile rappresentare il sistema in forma matriciale lineare $\hat{\mathbf{y}} = A\mathbf{k}$ né risolverlo tramite la pseudo-inversa. In questi casi si ricorre alla \textbf{regressione ai minimi quadrati non lineare}, minimizzando direttamente una funzione di distanza tra il modello e i dati sperimentali.
+	
+	\subsubsection{Formulazione matematica e indice di merito}
+	
+	\begin{definizione}[Indice di merito (Somma dei Quadrati dei Residui)]
+		Dato un campione di $N$ osservazioni sperimentali $(x_{1i}, x_{2i}, \dots, x_{ni}, y_i)$ e un modello parametrico $f(\cdot)$ dipendente da $m$ parametri incogniti $c_1, c_2, \dots, c_m$, si definisce l'\textbf{indice di merito} (o funzione obiettivo $\Phi$) come la somma dei quadrati degli scarti tra le osservazioni e le predizioni del modello:
+		$$\Phi(c_1, c_2, \dots, c_m) = \sum_{i=1}^{N} \Big( y_i - f(x_{1i}, x_{2i}, \dots, x_{ni}; \; c_1, c_2, \dots, c_m) \Big)^2 = \sum_{i=1}^{N} \epsilon_i^2$$
+		Regredire il modello ai minimi quadrati equivale a determinare il vettore dei parametri $\hat{\mathbf{c}} = [\hat{c}_1, \hat{c}_2, \dots, \hat{c}_m]^T$ che minimizza tale funzione obiettivo:
+		$$\hat{\mathbf{c}} = \arg\min_{c_1, \dots, c_m} \Phi(c_1, c_2, \dots, c_m)$$
+	\end{definizione}
+	
+	A seconda delle proprietà analitiche della funzione $f(\cdot)$, la minimizzazione di $\Phi(\cdot)$ si affronta in due modi:
+	\begin{enumerate}[leftmargin=*]
+		\item \textbf{Minimizzazione per derivazione (approccio analitico):} se la funzione $f(\cdot)$ è analitica e differenziabile rispetto a tutti i parametri, i punti stazionari di $\Phi(\cdot)$ si individuano annullando tutte le derivate parziali prime rispetto ai singoli parametri, ovvero risolvendo il sistema di $m$ equazioni:
+		$$\frac{\partial \Phi}{\partial c_j}(c_1, c_2, \dots, c_m) = 0 \qquad j = 1, 2, \dots, m$$
+		Nel caso non lineare, tuttavia, questo sistema è composto da equazioni non lineari accoppiate che raramente ammettono una soluzione analitica in forma chiusa.
+		\item \textbf{Minimizzazione per via numerica (algoritmi iterativi):} se il sistema delle derivate non è risolvibile analiticamente oppure se la funzione $f(\cdot)$ non è differenziabile ovunque (ad esempio in presenza di punti angolosi, funzioni definite a tratti o moduli), il minimo di $\Phi(\cdot)$ viene calcolato numericamente tramite algoritmi iterativi (quali il metodo di Gauss-Newton, Levenberg-Marquardt, Newton-Raphson o il metodo del simplesso di Nelder-Mead) partendo da una stima iniziale dei parametri (\textit{initial guess}).
+	\end{enumerate}
+	
+	\begin{nota}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Importanza della stima iniziale (\textit{initial guess}):} mentre nella regressione lineare la funzione obiettivo $\Phi(\mathbf{k})$ è una forma quadratica convessa che garantisce un unico minimo globale, nel caso non lineare $\Phi(\mathbf{c})$ può presentare più \textbf{minimi locali} o regioni molto piatte. L'algoritmo numerico necessita quindi di valori iniziali ragionevoli: una scelta troppo distante dalla soluzione reale può portare alla convergenza verso un minimo locale errato o al fallimento dell'ottimizzazione.
+			\item \textbf{Limiti sugli intervalli di confidenza:} a differenza di \texttt{lm()}, le funzioni di regressione non lineare in R (come \texttt{nls()}) permettono di calcolare direttamente i valori predetti $\hat{y}_i$ e i residui $\epsilon_i$, ma non forniscono in modo nativo bande di confidenza o predizione analitiche esatte, poiché la distribuzione degli stimatori dei parametri è nota solo in forma asintotica.
+		\end{itemize}
+	\end{nota}
+	
+	\subsubsection{Implementazione in R: \texttt{optim()} e \texttt{nls()}}
+	In R è possibile eseguire una regressione ai minimi quadrati non lineare secondo due approcci complementari:
+	\begin{itemize}[leftmargin=*]
+		\item \textbf{Minimizzazione diretta tramite \texttt{optim()}:} si scrive esplicitamente la funzione obiettivo \texttt{Phi(data, par)} che calcola la somma dei residui quadratici e la si passa al risolutore numerico generale \texttt{optim()}. Di default utilizza l'algoritmo del simplesso di Nelder-Mead, che non richiede il calcolo delle derivate ed è quindi particolarmente robusto anche in presenza di funzioni non differenziabili; per contro, restituisce soltanto il vettore dei parametri ottimi (\texttt{fit\$par}) senza alcuna statistica inferenziale associata.
+		\item \textbf{Modello ai minimi quadrati non lineari tramite \texttt{nls()}:} la funzione nativa \texttt{nls()} (\textit{Nonlinear Least Squares}) esegue direttamente il fitting non lineare utilizzando algoritmi basati sul gradiente (Gauss-Newton). Oltre a stimare i parametri a partire dalla lista \texttt{start}, restituisce un oggetto modello completo su cui è possibile invocare \texttt{summary()} (per leggere errori standard, statistiche $t$ e $p$-value dei parametri), \texttt{add\_predictions()} e \texttt{add\_residuals()}.
+	\end{itemize}
+	
+	\begin{esempio}
+		Si consideri un processo fisico in cui l'uscita rimane costante al valore $\text{bias}$ fino a una soglia incognita $y_0$, per poi crescere parabolicamente oltre tale soglia:
+		$$f(y; \, y_0, \text{bias}, a) = \begin{cases}
+			\text{bias} & \text{se } y < y_0 \\[4pt]
+			a y^2 + b y + c & \text{se } y \ge y_0
+		\end{cases}$$
+		Imponendo la continuità della funzione ($C^0$) e della sua derivata prima ($C^1$, assenza di punti angolosi) nel punto di raccordo $y = y_0$:
+		$$\begin{cases}
+			f(y_0^+) = f(y_0^-) \implies a y_0^2 + b y_0 + c = \text{bias} \\
+			f'(y_0^+) = f'(y_0^-) \implies 2 a y_0 + b = 0
+		\end{cases}
+		\quad \Longrightarrow \quad
+		\begin{cases}
+			b = -2 a y_0 \\
+			c = \text{bias} + a y_0^2
+		\end{cases}$$
+		Il modello dipende quindi da $m = 3$ parametri indipendenti $(y_0, \text{bias}, a)$. Poiché la soglia incognita $y_0$ compare in modo non lineare (nei prodotti $a y_0$, $a y_0^2$ e nella condizione di attivazione $y < y_0$), il modello deve essere regredito ai minimi quadrati non lineari.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Definizione del modello quadratico a tratti continuo e derivabile in t0
+f <- function(t, t0 = 0, bias = 0, a = 1) {
+  b <- -2 * a * t0
+  c <- bias + a * t0^2
+  y <- a * t^2 + b * t + c
+  return(ifelse(t < t0, bias, y))
+}
+
+# Generazione dei dati sperimentali (parametri reali: y0 = 2.5, bias = 3, a = 1)
+set.seed(1)
+df <- tibble(
+  y  = seq(-10, 10, length.out = 100),
+  fn = f(y, 2.5, 3, 1),
+  f  = fn + rnorm(length(y), 0, 2)
+)
+
+# 1. Approccio tramite funzione obiettivo esplicita Phi e optim()
+Phi <- function(data, par) {
+  sum((data$f - f(data$y, par["y0"], par["bias"], par["a"]))^2)
+}
+
+fit <- optim(c(y0 = 0, bias = 0, a = 1), Phi, data = df)
+fit$par
+		\end{codiceR}
+		
+		\begin{outputR}
+      y0     bias        a 
+2.505737 3.258401 0.996786
+		\end{outputR}
+		
+		\noindent\textbf{Interpretazione dell'output di \texttt{optim()}:}
+		partendo dal punto iniziale $(0, 0, 1)$, il risolutore numerico minimizza la somma dei quadrati dei residui $\Phi$ restituendo esclusivamente il vettore delle stime puntuali (\texttt{fit\$par}). I valori ottenuti ($\hat{y}_0 = 2.506$, $\widehat{\text{bias}} = 3.258$, $\hat{a} = 0.997$) approssimano fedelmente i parametri reali con cui sono stati generati i dati ($y_0 = 2.5$, $\text{bias} = 3$, $a = 1$), ma questo approccio non fornisce alcuna misura dell'incertezza associata ai parametri.
+		
+		\begin{codiceR}{}
+# 2. Approccio nativo tramite nls() (Nonlinear Least Squares)
+df.nls <- nls(
+  formula = f ~ f(y, y0, bias, a),
+  data    = df,
+  start   = list(y0 = 0, bias = 0, a = 1) # Valori iniziali (initial guess)
+)
+summary(df.nls)
+
+# Aggiungo le predizioni ed i residui
+df <- df %>% add_predictions(df.nls) %>% add_residuals(df.nls)
+
+# Confronto grafico tra curva teorica (rosso) e modello regredito (blu)
+df %>%
+  ggplot(aes(x = y)) +
+  geom_point(aes(y = f)) +
+  geom_line(aes(y = fn), color = "red", linewidth = 0.8) +
+  geom_line(aes(y = pred), color = "blue", linewidth = 0.8) +
+  labs(x = "y", y = "f(y)", title = "Modello teorico (rosso) vs fitting NLS (blu)")
+		\end{codiceR}
+		
+		\begin{outputR}
+Formula: f ~ f(y, y0, bias, a)
+
+Parameters:
+     Estimate Std. Error t value Pr(>|t|)    
+y0    2.50571    0.14758   16.98   <2e-16 ***
+bias  3.25779    0.22222   14.66   <2e-16 ***
+a     0.99672    0.04765   20.92   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 1.813 on 97 degrees of freedom
+
+Number of iterations to convergence: 5 
+Achieved convergence tolerance: 1.9e-06
+		\end{outputR}
+		
+		\noindent\textbf{Interpretazione dell'output di \texttt{nls()}:}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \texttt{Parameters}: oltre alle stime puntuali (\texttt{Estimate}, praticamente identiche a quelle di \texttt{optim()}), riporta l'errore standard asintotico (\texttt{Std. Error}), la statistica $t$ e il relativo $p$-value (\texttt{Pr(>|t|)} $< 2 \times 10^{-16}$), confermando che tutti e tre i parametri sono altamente significativi (statisticamente diversi da zero).
+			\item \texttt{Residual standard error: 1.813 on 97 degrees of freedom}: fornisce la stima della deviazione standard del rumore sperimentale $\hat{\sigma} = 1.813$ (molto prossima al valore reale $\sigma = 2$), calcolata su $\nu = N - m = 100 - 3 = 97$ gradi di libertà.
+			\item \texttt{Number of iterations to convergence: 5}: indica che l'algoritmo iterativo di Gauss-Newton ha raggiunto la tolleranza di convergenza in sole $5$ iterazioni, segno di un modello ben condizionato rispetto alla stima iniziale scelta.
+		\end{itemize}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{nls_fit}
+				\captionof{figure}{Adattamento ai minimi quadrati non lineari del modello quadratico a tratti.}
+				\label{fig:nls_fit}
+			\end{center}
+		\end{plotR}
+		
+		Dal confronto grafico si osserva che la curva regredita (in blu) ricalca quasi perfettamente l'andamento teorico (in rosso) sia nel tratto costante ($y < y_0$) sia nel ramo parabolico ($y \ge y_0$), dimostrando che l'ottimizzazione ha individuato correttamente il punto di raccordo senza rimanere intrappolata in minimi locali.
+		
+		\begin{codiceR}{}
+# 3. Verifica dell'ipotesi di normalità dei residui
+shapiro.test(df$resid)
+
+# Grafico Q-Q dei residui
+df %>%
+  ggplot(aes(sample = resid)) +
+  geom_qq() +
+  geom_qq_line(color = "red") +
+  labs(x = "Quantili teorici", y = "Quantili campionari", title = "Q-Q plot dei residui (NLS)")
+
+# Istogramma di densità dei residui con curva normale sovrapposta
+df %>%
+  ggplot(aes(x = resid)) +
+  geom_histogram(
+    aes(y = after_stat(density)),
+    bins = nclass.Sturges(df$resid),
+    fill = "steelblue", color = "white"
+  ) +
+  geom_function(
+    fun = dnorm,
+    args = list(mean = mean(df$resid), sd = sd(df$resid)),
+    color = "red", linewidth = 1
+  ) +
+  labs(x = "Residui", y = "Densità", title = "Distribuzione empirica dei residui (NLS)")
+		\end{codiceR}
+		
+		\begin{outputR}
+	Shapiro-Wilk normality test
+
+data:  df$resid
+W = 0.99602, p-value = 0.9932
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{nls_fit_qq}
+				\captionof{figure}{Verifica normalità residui con grafico Q-Q.}
+				\label{fig:nls_fit_qq}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{nls_fit_norm}
+				\captionof{figure}{Verifica normalità residui con istogramma.}
+				\label{fig:nls_fit_norm}
+			\end{center}
+		\end{plotR}
+		
+		\noindent\textbf{Diagnostica sulla normalità dei residui:}
+		il test di Shapiro-Wilk restituisce una statistica $W = 0.99602$ con $p\text{-value} = 0.9932 \gg 0.05$, pertanto non vi è alcuna evidenza per rifiutare l'ipotesi nulla di normalità. L'esito è confermato visivamente dai due grafici: nel Q-Q plot i punti si dispongono lungo la retta di riferimento su tutto l'intervallo senza deviazioni sulle code, mentre nell'istogramma la distribuzione empirica degli scarti è centrata attorno allo zero e segue fedelmente la curva gaussiana sovrapposta.
+	\end{esempio}
+	
+\subsection{Qualità della regressione}
+	Ad un dato insieme di osservazioni sperimentali è possibile adattare un numero infinito di modelli matematici diversi. Per valutare quanto un modello sia adeguato a descrivere il fenomeno fisico e per confrontare tra loro modelli alternativi, si utilizzano specifici indici sintetici e strumenti diagnostici basati sull'analisi dei residui.
+	
+	\subsubsection{Coefficiente di determinazione ($R^2$)}
+	
+	\begin{definizione}[Coefficiente di determinazione $R^2$]
+		Il parametro di merito più utilizzato per valutare la bontà di adattamento di una regressione è il \textbf{coefficiente di determinazione} $R^2$, definito come:
+		$$R^2 = 1 - \frac{SS_{\text{res}}}{SS_{\text{tot}}}$$
+		dove:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item $SS_{\text{res}} = \displaystyle\sum_{i=1}^{N} \epsilon_i^2 = \displaystyle\sum_{i=1}^{N} (y_i - \hat{y}_i)^2$ è la \textbf{somma dei quadrati dei residui} (variabilità non spiegata dal modello);
+			\item $SS_{\text{tot}} = \displaystyle\sum_{i=1}^{N} (y_i - \bar{y})^2$ è la \textbf{somma dei quadrati totale} (variabilità complessiva dei dati attorno alla loro media campionaria $\bar{y}$).
+		\end{itemize}
+	\end{definizione}
+	
+	In termini pratici, $R^2$ misura la frazione della variabilità totale dei dati che viene spiegata dal modello di regressione:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item se i valori regrediti coincidono esattamente con quelli osservati ($\hat{y}_i = y_i$), tutti i residui sono nulli ($SS_{\text{res}} = 0$) e si ottiene il valore limite $R^2 = 1$;
+		\item al diminuire di $R^2$ peggiora la capacità del modello di rappresentare i dati (un valore $R^2 \approx 0$ indica che il modello non spiega i dati meglio della semplice media $\bar{y}$).
+	\end{itemize}
+	
+	\begin{nota}
+		\textbf{Limiti di $R^2$:} un valore elevato di $R^2$ (ad esempio $R^2 > 0.95$) \textbf{non garantisce} da solo che la forma funzionale del modello sia corretta:
+		\begin{enumerate}[leftmargin=*, nosep]
+			\item due dataset con dispersione sperimentale diversa o regrediti con modelli strutturalmente sbagliati possono produrre esattamente lo stesso valore di $R^2$;
+			\item aumentando il numero di parametri del modello (ad esempio alzando il grado di un polinomio), $SS_{\text{res}}$ non può mai aumentare e quindi $R^2$ cresce sempre, anche quando si aggiungono termini fisicamente inutili.
+		\end{enumerate}
+	\end{nota}
+	
+	\begin{esempio}
+		Consideriamo due set di $N = 20$ osservazioni generati sullo stesso intervallo $x \in [0, 10]$:
+		\begin{itemize}[leftmargin=*, nosep]
+			\item il primo set ($y_1$) segue una legge realmente lineare con rumore elevato ($\sigma = 4.45$);
+			\item il secondo set ($y_2$) segue una legge parabolica con rumore ridotto ($\sigma = 1$).
+		\end{itemize}
+		Adattando ad entrambi i dataset una retta di primo grado (\texttt{lm1} e \texttt{lm2}), si ottengono valori di $R^2$ praticamente identici ($R_1^2 = 0.9552$ vs $R_2^2 = 0.9550$), pur essendo il modello lineare corretto per $y_1$ ma inadeguato per $y_2$. Passando invece a un modello di secondo grado su $y_2$ (\texttt{lm3}), il coefficiente sale a $R_3^2 = 0.9983$.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Generazione dei dati d'esempio
+set.seed(0)
+N <- 20
+df <- tibble(
+  x  = runif(N, 0, 10),
+  y1 = 5 * x + 12 + rnorm(N, sd = 4.45),
+  y2 = 0.5 * x^2 + 1 * x + 3 + rnorm(N, sd = 1)
+)
+
+lm1 <- lm(y1 ~ x, data = df)                               # primo   set, m.l. di primo   grado
+lm2 <- lm(y2 ~ x, data = df)                               # secondo set, m.l. di primo   grado
+lm3 <- lm(y2 ~ poly(x, degree = 2, raw = TRUE), data = df) # secondo set, m.l. di secondo grado
+
+# Aggiunta delle predizioni di tutte e tre le regressioni
+df <- df %>%
+  add_predictions(lm1, var = "y1_hat") %>%
+  add_predictions(lm2, var = "y2_hat") %>%
+  add_predictions(lm3, var = "y3_hat")
+
+# Estrazione del coefficiente R^2 per ogni regressione
+r <- c(summary(lm1)$r.squared, summary(lm2)$r.squared, summary(lm3)$r.squared)
+
+# 1. Confronto tra due set diversi regrediti con modello lineare
+df %>%
+  ggplot(aes(x = x)) +
+  geom_point(aes(y = y1, color = "primo set")) +
+  geom_line(aes(y = y1_hat, color = "primo set")) +
+  geom_point(aes(y = y2, color = "secondo set")) +
+  geom_line(aes(y = y2_hat, color = "secondo set")) +
+  labs(
+    color = "dati:",
+    title = paste0("R2 primo set = ", round(r[1], 4), " | R2 secondo set = ", round(r[2], 4)),
+    x = "predittore", y = "osservazioni"
+  ) +
+  theme(legend.position = "bottom")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{r2_confronto1}
+				\captionof{figure}{Confronto tra due dataset diversi a parità di $R^2$.}
+				\label{fig:r2_confronto1}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# 2. Confronto sullo stesso set y2 tra modello di grado 1 e di grado 2
+df %>%
+  ggplot(aes(x = x)) +
+  geom_point(aes(y = y2)) +
+  geom_line(aes(y = y2_hat, color = "primo grado")) +
+  geom_line(aes(y = y3_hat, color = "secondo grado")) +
+  labs(
+    color = "modello:",
+    title = paste0("R2 primo grado = ", round(r[2], 4), " | R2 secondo grado = ", round(r[3], 4)),
+    x = "predittore", y = "osservazioni"
+  ) +
+  theme(legend.position = "bottom")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{r2_confronto2}
+				\captionof{figure}{Miglioramento di $R^2$ passando dal modello lineare a quello quadratico sul secondo dataset.}
+				\label{fig:r2_confronto2}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+	\subsubsection{Sotto-adattamento (\textit{under-fitting})}
+	Si ha \textbf{sotto-adattamento} (\textit{under-fitting}) quando il modello scelto ha un grado (o una complessità strutturale) inferiore rispetto al reale comportamento fisico delle osservazioni.
+	
+	Oltre a un valore di $R^2$ potenzialmente basso, il sotto-adattamento si diagnostica osservando il grafico dei \textbf{residui $\epsilon_i$ in funzione del predittore $x_i$}:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item se il modello è adeguato, i residui rappresentano puro rumore casuale ($\epsilon_i \sim \mathcal{N}(0, \sigma^2)$) e si distribuiscono in modo disordinato attorno allo zero senza alcuna struttura;
+		\item se c'è sotto-adattamento, i residui risultano spesso non normali e mostrano un \textbf{andamento regolare (\textit{pattern})} in funzione dei regressori.
+	\end{itemize}
+	
+	\begin{nota}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Stima dei gradi mancanti:} dal numero di punti stazionari (massimi e minimi locali) visibili nel \textit{pattern} dei residui è possibile stimare quanti gradi polinomiali mancano al modello. Ad esempio, un andamento a ``U'' con un solo minimo indica che manca $1$ grado (bisogna passare da una retta a una parabola); un andamento a ``S'' con un massimo e un minimo indica che mancano $2$ gradi.
+			\item \textbf{Campionamento non uniforme:} per eseguire l'analisi dei residui \textbf{non è necessario} che i valori del predittore $x_i$ siano equispaziati.
+		\end{itemize}
+	\end{nota}
+	
+	\begin{esempio}
+		Riprendendo il dataset quadratico $y_2$ dell'esempio precedente, il grafico dei residui del modello di primo grado (\texttt{lm2}) mostra una evidente curva a ``U'' (residui positivi agli estremi e negativi al centro), segnalando la mancanza di un termine di secondo grado. Con il modello quadratico (\texttt{lm3}), invece, il \textit{pattern} scompare e i residui si distribuiscono casualmente attorno a zero.
+		
+		\begin{codiceR}{}
+# Residui del modello di primo grado (under-fitting: pattern a "U")
+df %>%
+  ggplot(aes(x = x, y = lm2$residuals)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  geom_point() +
+  labs(x = "predittore", y = "residui", title = "Residui modello di primo grado")
+
+# Residui del modello di secondo grado (adattamento corretto: rumore casuale)
+df %>%
+  ggplot(aes(x = x, y = lm3$residuals)) +
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") +
+  geom_point() +
+  labs(x = "predittore", y = "residui", title = "Residui modello di secondo grado")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.7\linewidth]{r2_residui1}
+				\captionof{figure}{Andamento parabolico sistematico nel modello lineare.}
+				\label{fig:r2_residui1}
+			\end{center}
+			\begin{center}
+			\includegraphics[width=0.7\linewidth]{r2_residui2}
+			\captionof{figure}{Dispersione casuale attorno allo zero nel modello quadratico.}
+			\label{fig:r2_residui2}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+	\subsubsection{Sovra-adattamento (\textit{over-fitting}) ed estrapolazione}
+	Si ha \textbf{sovra-adattamento} (\textit{over-fitting}) quando il grado del modello è eccessivo rispetto alla reale complessità del processo: invece di catturare la legge fisica sottostante, il modello finisce per inseguire le fluttuazioni aleatorie dei singoli punti sperimentali.
+	
+	In particolare, per un campione di $N$ osservazioni, il valore di $R^2$ cresce all'aumentare del grado del polinomio fino a raggiungere $R^2 = 1$ quando il grado è pari a $N - 1$ (caso limite in cui i parametri sono $m = N$ e il modello diventa una semplice interpolazione). Tuttavia, un modello sovra-adattato presenta due gravi criticità:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Perdita di generalità:} perde capacità predittiva su nuovi campioni acquisiti in un secondo momento sullo stesso dominio;
+		\item \textbf{Instabilità nell'estrapolazione:} quando viene valutato al di fuori dell'intervallo dei predittori su cui è stato regredito (\textit{estrapolazione}), il polinomio oscilla violentemente e diverge, producendo errori enormi.
+	\end{itemize}
+	
+	\begin{nota}
+		Per individuare ed evitare il sovra-adattamento non ci si può affidare a $R^2$, ma occorre valutare l'errore su dati non usati in fase di stima. Il metodo più robusto è la \textbf{K-fold cross-validation}: si suddivide il dataset in $K$ sottoinsiemi (\textit{fold}), si addestra il modello su $K - 1$ gruppi e se ne misura l'errore di predizione sul gruppo escluso, ripetendo la procedura a rotazione su tutti i $K$ sottoinsiemi.
+	\end{nota}
+	
+	\begin{esempio}
+		Generiamo $N = 8$ punti da una retta rumorosa ($y = 3x + 4 + \epsilon$) e confrontiamo una regressione di grado $1$ con un polinomio di grado $7 = N - 1$ (\texttt{lm2}). Il polinomio di grado $7$ passa esattamente per tutti gli $8$ punti neri ($R^2 = 1$), ma fallisce nel predire i nuovi punti di verifica (crocette rosse) e diverge rapidamente fuori dall'intervallo $[1, 8]$.
+		
+		\begin{codiceR}{}
+set.seed(0)
+N <- 8
+df <- tibble(
+  x  = 1:N,
+  y  = 3 * x + 4 + rnorm(N, sd = 2),
+  y2 = 3 * x + 4 + rnorm(N, sd = 2) # Nuovo set di verifica
+)
+
+# Regressione degli stessi punti con grado 1 e grado N-1=7
+lm1 <- lm(y ~ x, data = df)
+lm2 <- lm(y ~ poly(x, degree = 7, raw = TRUE), data = df)
+
+# Aggiunta predizioni
+dfp <- tibble(x = seq(-1, N + 2, length.out = 101))
+dfp <- dfp %>%
+  add_predictions(lm1, var = "pred.lm1") %>%
+  add_predictions(lm2, var = "pred.lm2")
+
+df %>%
+  ggplot(aes(x = x)) +
+  geom_point(aes(y = y), size = 2) +
+  geom_point(aes(y = y2), color = "red", shape = 3, size = 2.5) +
+  geom_line(aes(x = x, y = pred.lm1, color = "grado 1"), data = dfp) +
+  geom_line(aes(x = x, y = pred.lm2, color = "grado 7"), data = dfp) +
+  coord_cartesian(ylim = c(5, 30), xlim = c(0, 9)) +
+  labs(color = "modello:", x = "predittore", y = "osservazioni") +
+  theme(legend.position = "bottom")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{overfitting_estrapolazione}
+				\captionof{figure}{Sovra-adattamento con polinomio di grado $7$ su $8$ osservazioni: il modello interpola i punti neri ma manca le nuove misure (crocette rosse) e diverge in estrapolazione.}
+				\label{fig:overfitting_estrapolazione}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+	\subsubsection{Bande di predizione e bande di confidenza}
+	Poiché i parametri del modello sono stimati a partire da un campione finito di misure rumorose, anche la curva di regressione $\hat{y}(x)$ è affetta da incertezza statistica. Per quantificarla si definiscono due diverse fasce attorno alla curva regredita:
+	
+	\begin{definizione}[Banda di predizione vs Banda di confidenza]
+		Fissato un livello di probabilità $1 - \alpha$ (tipicamente $95\%$):
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Banda di predizione (\textit{prediction band}):} è una fascia simmetrica attorno alla curva di regressione all'interno della quale le \textbf{singole osservazioni} (presenti e future, comprensive del rumore sperimentale $\epsilon$) hanno probabilità $1 - \alpha$ di ricadere. Per un campione sufficientemente numeroso ($N > 50$), una banda di predizione al $95\%$ contiene circa il $95\%$ dei punti sperimentali.
+			\item \textbf{Banda di confidenza (\textit{confidence band}):} è una fascia simmetrica attorno alla curva di regressione all'interno della quale il \textbf{valore atteso} del modello (ossia la curva deterministica ``vera'' priva di rumore) ha probabilità $1 - \alpha$ di ricadere.
+		\end{itemize}
+	\end{definizione}
+	
+	\begin{nota}
+		La \textbf{banda di confidenza è sempre più stretta rispetto alla banda di predizione}. La banda di confidenza tiene conto soltanto dell'incertezza nella stima dei parametri del modello (corrisponde infatti all'inviluppo massimo e minimo della curva al variare dei parametri nei rispettivi intervalli di confidenza, estendendo il concetto di intervallo di confidenza del test $t$ di Student); la banda di predizione, invece, deve includere anche la variabilità aleatoria $\sigma^2$ della singola nuova misura attorno al valor medio.
+	\end{nota}
+	
+	\begin{esempio}
+		In R entrambe le bande si calcolano tramite \texttt{predict(..., interval = "prediction")} oppure \texttt{predict(..., interval = "confidence")} (o direttamente con \texttt{add\_predictions(df.lm, interval = ...)}), che aggiungono al dataframe le colonne \texttt{fit}, \texttt{lwr} e \texttt{upr}. Per la sola banda di confidenza è inoltre possibile usare direttamente \texttt{geom\_smooth(method = "lm")} in \texttt{ggplot2}.
+		
+		\begin{codiceR}{}
+set.seed(1)
+f <- function(x, offset) 0.3 * (x - offset)^2 + 1 * (x - offset)
+N <- 20
+offset <- 5
+
+# Campione di calibrazione (N = 20)
+df <- tibble(
+  x = seq(0, 10, length.out = N),
+  y = f(x, offset) + rnorm(N, sd = 1)
+)
+# Nuove osservazioni future (N * 10)
+dfp <- tibble(
+  x = seq(0, 10, length.out = N * 10),
+  y = f(x, offset) + rnorm(N * 10, sd = 1)
+)
+
+lm_quad <- lm(y ~ poly(x, degree = 2, raw = TRUE), data = df)
+
+# Calcolo della banda di predizione al 95% (colonne fit, lwr, upr)
+dfp <- cbind(dfp, predict(lm_quad, dfp, interval = "prediction", level = 0.95))
+
+# 1. Grafico della banda di predizione al 95% (contiene ~95% delle nuove crocette grigie)
+df %>%
+  ggplot(aes(x = x)) +
+  geom_point(data = dfp, aes(y = y), color = gray(2/3), shape = 3) +   # + grigi, nuove osserv.
+  geom_point(aes(y = y), size = 2) +                                   # Punti neri, calibrazione
+  geom_line(data = dfp, aes(y = fit), color = "blue", linewidth = 1) + # Regressione
+  geom_line(data = dfp, aes(y = upr), color = "red", linetype = 2) +   # Banda superiore
+  geom_line(data = dfp, aes(y = lwr), color = "red", linetype = 2) +   # Banda inferiore
+  coord_cartesian(ylim = c(-4, 15)) +
+  labs(x = "predittore", y = "osservazioni", title = "Banda di predizione al 95%")
+
+# 2. Grafico della banda di confidenza al 95% (più stretta, intorno alla curva media)
+df %>%
+  ggplot(aes(x = x, y = y)) +
+  geom_point(size = 2) +
+  geom_smooth(method = "lm", formula = y ~ poly(x, degree = 2, raw = TRUE), level = 0.95) +
+  coord_cartesian(ylim = c(-4, 15)) +
+  labs(x = "predittore", y = "osservazioni", title = "Banda di confidenza al 95%")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{bande_pred}
+				\captionof{figure}{Banda di predizione al $95\%$.}
+				\label{fig:bande_pred}
+			\end{center}
+			\begin{center}
+			\includegraphics[width=0.75\linewidth]{bande_conf}
+			\captionof{figure}{Banda di confidenza al $95\%$.}
+			\label{fig:bande_conf}
+			\end{center}
+		\end{plotR}
+	\end{esempio}
+	
+\subsection{Regressione lineare generalizzata}
+	La regressione lineare classica assume che i residui siano distribuiti normalmente ($\epsilon_i \sim \mathcal{N}(0, \sigma^2)$) e che la risposta $y$ possa assumere qualsiasi valore reale. In molti problemi sperimentali e industriali, tuttavia, la variabile risposta non è normale né illimitata (ad esempio conteggi discreti, tempi di attesa sempre positivi oppure esiti binari del tipo successo/fallimento).
+	
+	Quando l'ipotesi di normalità degli errori cade, ma il modello mantiene una struttura \textbf{lineare nei parametri}, si ricorre alla \textbf{regressione lineare generalizzata} (\textbf{GLM}, \textit{Generalized Linear Model}).
+	
+	\subsubsection{Fondamenti e funzione di collegamento}
+	In un modello lineare generalizzato, le osservazioni $y_i$ seguono una distribuzione $D$ appartenente alla \textbf{famiglia delle distribuzioni esponenziali} (normale, binomiale, Poisson, gamma, normale inversa e relative varianti \textit{quasi-likelihood}), il cui valore atteso $\mu_i = E[y_i]$ è legato al predittore lineare $\eta_i = f(x_{1i}, \dots, x_{ni}; \, \mathbf{k})$ tramite un'opportuna trasformazione invertibile.
+	
+	\begin{definizione}[Funzione di collegamento (\textit{link function})]
+		Si definisce \textbf{funzione di collegamento} (\textit{link function}) una funzione monotona e differenziabile $g(\cdot)$ che mette in relazione il valore atteso della risposta $\mu_i = E[y_i]$ con la combinazione lineare dei parametri $\eta_i$:
+		$$g(\mu_i) = \eta_i = \beta_0 + \beta_1 x_{1i} + \dots + \beta_n x_{ni} \quad \Longleftrightarrow \quad \mu_i = g^{-1}(\eta_i)$$
+		In questo modo il modello resta lineare nei parametri sul dominio trasformato $\eta_i \in \mathbb{R}$, mentre la predizione $\hat{y}_i = \mu_i = g^{-1}(\eta_i)$ rispetta automaticamente i vincoli fisici della distribuzione $D$ (ad esempio $\mu_i > 0$ oppure $\mu_i \in (0, 1)$).
+	\end{definizione}
+	
+	A ciascuna distribuzione della famiglia esponenziale è associata una \textbf{funzione di collegamento canonica}:
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{llll}
+			\toprule
+			\textbf{Distribuzione} & \textbf{Dominio tipico di $y$} & \textbf{Funzione di collegamento $g(\mu)$} & \textbf{Inversa $\mu = g^{-1}(\eta)$} \\
+			\midrule
+			Normale & $(-\infty, +\infty)$ & Identità: $g(\mu) = \mu$ & $\mu = \eta$ \\
+			Binomiale & $\{0, 1\}$ (o proporzioni) & Logit: $g(\mu) = \ln\!\left(\dfrac{\mu}{1 - \mu}\right)$ & Logistica: $\mu = \dfrac{1}{1 + e^{-\eta}}$ \\[8pt]
+			Poisson & $\{0, 1, 2, \dots\}$ (conteggi) & Logaritmo: $g(\mu) = \ln(\mu)$ & Esponenziale: $\mu = e^{\eta}$ \\[4pt]
+			Gamma & $(0, +\infty)$ (tempi, durate) & Reciproca: $g(\mu) = \dfrac{1}{\mu}$ & $\mu = \dfrac{1}{\eta}$ \\
+			\bottomrule
+		\end{tabular}
+		\caption{Principali distribuzioni della famiglia esponenziale e relative funzioni di collegamento canoniche.}
+		\label{tab:glm_link}
+	\end{table}
+	
+	\subsubsection{Regressione logistica (classificatore binomiale)}
+	Il caso più importante di GLM è la \textbf{regressione logistica}, utilizzata per modellare processi con risposta \textbf{binaria} (variabile di Bernoulli/binomiale), in cui l'uscita può assumere solo due stati mutuamente esclusivi: successo/fallimento, integro/rotto, vero/falso ($y_i \in \{0, 1\}$). L'obiettivo è stimare la probabilità di successo $\pi(x) = P(y = 1 \mid x)$ in funzione dei predittori e individuare la \textbf{soglia di commutazione} del processo.
+	
+	Perché la regressione lineare classica non è adatta?\\
+	Applicare una retta di regressione ordinaria (\texttt{lm()}) a dati binari $0/1$ produce tre gravi distorsioni:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Predizioni prive di significato fisico:} la retta può restituire probabilità minori di $0$ o maggiori di $1$;
+		\item \textbf{Non normalità dei residui:} poiché $y_i$ vale solo $0$ o $1$, i residui $\epsilon_i = y_i - \hat{y}_i$ si dispongono su due segmenti obliqui paralleli e mostrano forti deviazioni dalla retta nel grafico Q-Q;
+		\item \textbf{Sensibilità ai campionamenti estremi:} la pendenza della retta (e quindi la soglia stimata) varia sensibilmente in base a quanti punti vengono raccolti nelle zone ``sicure'' lontane dalla transizione.
+	\end{enumerate}
+	
+	Per vincolare la probabilità stimata nell'intervallo $(0, 1)$, la regressione logistica utilizza come funzione di collegamento il \textbf{logit} (logaritmo del rapporto di probabilità, o \textit{log-odds}):
+	$$g(\pi) = \operatorname{logit}(\pi) = \ln\left(\frac{\pi}{1 - \pi}\right) = \beta_0 + \beta_1 x$$
+	Invertendo tale relazione rispetto a $\pi$ si ottiene la \textbf{funzione logistica} (o \textbf{sigmoide}), che descrive l'andamento ad ``S'' della probabilità tra $0$ e $1$:
+	$$\pi(x) = \frac{1}{1 + e^{-(\beta_0 + \beta_1 x)}} = \frac{1}{1 + e^{-p(x - x_0)}}$$
+	dove i due parametri geometrici della sigmoide si ricavano direttamente dai coefficienti stimati $(\beta_0, \beta_1)$:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item $p = \beta_1$ controlla la \textbf{pendenza} della transizione (se $p > 0$ la probabilità cresce con $x$, se $p < 0$ decresce; maggiore è $|p|$, più brusca è la commutazione);
+		\item $x_0 = -\dfrac{\beta_0}{\beta_1}$ identifica il \textbf{punto di flesso} (soglia di decisione), in corrispondenza del quale la probabilità vale esattamente $\pi(x_0) = 0.5$.
+	\end{itemize}
+	
+	\begin{nota}
+		\textbf{Classificatore binomiale e scelta della soglia:} la regressione logistica rappresenta la forma più semplice di \textit{machine learning} supervisionato (classificatore binario). Fissando la soglia di decisione a $\pi = 0.5$ (ovvero $x = x_0$), il modello bilancia \textbf{falsi positivi} e \textbf{falsi negativi}. In ambito industriale o diagnostico è tuttavia possibile spostare la soglia di probabilità (ad esempio $\pi_{\text{soglia}} = 0.2$ anziché $0.5$) per ridurre al minimo una specifica tipologia di errore a scapito dell'altra.
+	\end{nota}
+	
+	\subsubsection{Esempio: classificazione binomiale e validazione in R}
+	In R i modelli lineari generalizzati si adattano tramite la funzione \texttt{glm()}, specificando l'argomento \texttt{family = "binomial"} (o \texttt{family = binomial()}). Quando si estraggono le predizioni con \texttt{predict()} o \texttt{add\_predictions()}, è fondamentale impostare \texttt{type = "response"} affinché R restituisca direttamente le probabilità $\hat{\pi}_i \in (0, 1)$ anziché i valori del predittore lineare $\hat{\eta}_i$ (scala \textit{logit}).
+	
+	\begin{esempio}
+		Si consideri il dataset \texttt{soap\_bottles.dat}, contenente i risultati di un controllo qualità su flaconi in cui si registra l'esito binario di difettosità (\texttt{fail}: \texttt{TRUE}/\texttt{FALSE}) al variare di un parametro di processo \texttt{p}. Per valutare la reale capacità predittiva del classificatore ed evitare il sovra-adattamento, il campione viene suddiviso casualmente in un insieme di addestramento (\texttt{train}, $80\%$) e uno di verifica (\texttt{valid}, $20\%$).
+		
+		\begin{codiceR}{Regressione logistica, calcolo della soglia $x_0$ e matrice degli errori}
+library(tidyverse)
+library(adas.utils)
+
+# Caricamento dati e creazione della variabile binaria 'fail' (TRUE = difettoso)
+data <- examples_url("soap_bottles.dat") %>%
+  read.table(header = TRUE, comment.char = "#") %>%
+  mutate(fail = !OK) %>%
+  select(-OK)
+
+# Visualizzazione esplorativa: distribuzione di 'p' e posizione dei campioni
+data %>%
+  ggplot(aes(x = p)) +
+  geom_histogram(bins = 20, fill = gray(1/2), color = "black") +
+  geom_rug(aes(color = fail)) +
+  labs(x = "Parametro di processo (p)", y = "Frequenza", color = "Difettoso:")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{glm_esplorativo}
+				\captionof{figure}{Distribuzione esplorativa del parametro di processo \texttt{p} con posizione dei campioni conformi e difettosi (\texttt{geom\_rug}).}
+				\label{fig:glm_esplorativo}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Suddivisione casuale in training (80%) e validation (20%)
+set.seed(1)
+  data <- data %>%
+  mutate(training = sample(c("train", "valid"), size = n(), replace = TRUE, prob = c(0.8, 0.2)))
+
+# Adattamento del modello logistico sui soli dati di training
+data.glm <- glm(fail ~ p, family = "binomial", data = filter(data, training == "train"))
+summary(data.glm)
+
+# Calcolo della soglia di commutazione x0 (dove la probabilità stimata è 0.5)
+x0 <- -coef(data.glm)[1] / coef(data.glm)[2]
+x0
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+glm(formula = fail ~ p, family = "binomial", data = filter(data, 
+    training == "train"))
+
+Coefficients:
+             Estimate Std. Error z value Pr(>|z|)    
+(Intercept) -2213.654    260.927  -8.484   <2e-16 ***
+p              22.245      2.622   8.484   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for binomial family taken to be 1)
+
+    Null deviance: 454.51  on 327  degrees of freedom
+Residual deviance: 132.28  on 326  degrees of freedom
+AIC: 136.28
+
+Number of Fisher Scoring iterations: 7
+
+
+(Intercept) 
+99.51093
+		\end{outputR}
+		
+		Calcolo della soglia di commutazione x0 (punto di flesso dove pi(x0) = 0.5):\\
+		Il modello logistico stima $logit(\pi) = \ln(\pi / (1 - \pi)) = \beta_0 + \beta_1 * x$, dove \texttt{coef(data.glm)[1]} = $\beta_0$ (intercetta) e \texttt{coef(data.glm)[2]} = $\beta1$ (pendenza).
+		Imponendo $\pi(x_0) = 0.5$ si ha \texttt{logit(0.5) = ln(0.5 / 0.5) = 0}, quindi:
+		$\beta_0 + \beta_1 * x_0 = 0 \Rightarrow x_0 = -\beta_0 / \beta_1$
+		
+		\begin{codiceR}{}
+# Calcolo delle probabilità predette (type = "response") su tutto il dataset
+data <- data %>%
+  add_predictions(data.glm, type = "response")
+
+# Grafico della sigmoide e dei punti classificati nei due sottoinsiemi
+data %>%
+  # Creo "correct" che divide i punti in falsi o veri in base a pi (0.5 nel nostro caso)
+  mutate(correct = (fail == (pred > 0.5))) %>%
+  ggplot(aes(x = p)) +
+  geom_line(aes(y = pred), color = "blue", linewidth = 0.8) +                          # Sigmoide
+  geom_point(aes(y = as.numeric(fail), color = correct)) +   # Punti colorati in base a "correct"
+  geom_vline(xintercept = x0, color = "red", linetype = "dashed") +  # Linea verticale intercetta
+  facet_wrap(~training, nrow = 2) +                         # Creo due grafici in base a training
+  labs(
+    x = "Parametro di processo (p)",
+    y = "Probabilità di difetto",
+    color = "Classificazione corretta:",
+    title = "Classificatore logistico su training e validation set"
+  ) +
+  theme(legend.position = "bottom")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=1\linewidth]{glm_logistica_soap}
+				\captionof{figure}{Curva logistica regredita sul \textit{training set} e verificata sul \textit{validation set}, con soglia di flesso $x_0$ (linea rossa tratteggiata).}
+				\label{fig:glm_logistica_soap}
+			\end{center}
+		\end{plotR}
+		
+		\begin{codiceR}{}
+# Funzione per classificare l'esito della predizione (soglia 0.5)
+error_type <- function(outcome, pred) {
+  if (outcome == pred) return("correct")
+  else if (outcome & !pred) return("false neg")
+  else if (!outcome & pred) return("false pos")
+}
+
+# Conteggio e percentuali di falsi positivi e falsi negativi per sottoinsieme
+sommario <- data %>%
+  # Classifico ogni riga con error_type
+  mutate(type = map2_chr(fail, pred > 0.5, error_type)) %>%
+  summarise(
+    count = n(),
+    .by = c(training, fail, type)
+  ) %>%
+  arrange(training, fail, type)
+
+sommario %>%
+  group_by(training, fail) %>%
+  mutate(perc = count / sum(count) * 100) %>% # Da quantità a percentuale
+  ungroup() %>%
+  filter(type != "correct") # Prendo solo i falsi
+		\end{codiceR}
+		
+		\begin{outputR}1
+  training fail  type      count  perc
+  <chr>    <lgl> <chr>     <int> <dbl>
+1 train    FALSE false pos    13  7.74
+2 train    TRUE  false neg    14  8.75
+3 valid    FALSE false pos     2  6.25
+4 valid    TRUE  false neg     2  5   
+		\end{outputR}
+		
+		Dall'analisi della tabella riassuntiva degli errori si verifica la qualità del classificatore: se il modello è ben calibrato, le percentuali di \textbf{falsi positivi} (\texttt{false pos}, pezzi conformi scartati erroneamente) e di \textbf{falsi negativi} (\texttt{false neg}, pezzi difettosi non rilevati) risultano bilanciate e contenute sia sul \textit{training set} sia sul \textit{validation set}.
+	\end{esempio}
+	
+\subsection{Regressione lineare a due variabili}
+	Quando un processo fisico dipende contemporaneamente da $n = 2$ variabili indipendenti di ingresso ($x_1$ e $x_2$), il modello matematico non descrive più una curva nel piano $(x, y)$, bensì una \textbf{superficie di risposta} nello spazio tridimensionale $(x_1, x_2, y)$. Nonostante l'aumento della dimensione dello spazio dei predittori, finché il modello resta una \textbf{combinazione lineare dei parametri} incogniti $c_j$, la stima ai minimi quadrati continua a rientrare pienamente nella regressione lineare $\mathbf{y} = A\mathbf{k} + \boldsymbol{\epsilon}$ ed è risolvibile tramite la pseudo-inversa di Moore-Penrose.
+	
+	\subsubsection{Modello polinomiale bivariato e superficie di risposta}
+		\begin{definizione}[Modello di regressione lineare a due predittori]
+			Dato un campione di $N$ osservazioni sperimentali $(x_{1i}, x_{2i}, y_i)$, un modello polinomiale completo di secondo grado in due variabili si esprime nella forma:
+			$$y_i = c_0 + c_1 x_{1i} + c_2 x_{2i} + c_3 x_{1i}^2 + c_4 x_{2i}^2 + c_5 x_{1i} x_{2i} + \epsilon_i \qquad i = 1, 2, \dots, N$$
+			dove ciascun termine contribuisce alla geometria della superficie di risposta:
+			\begin{itemize}[leftmargin=*, nosep]
+					\item $c_0$ è l'\textbf{intercetta} (quota della superficie nell'origine);
+					\item $c_1 x_1$ e $c_2 x_2$ rappresentano gli \textbf{effetti principali lineari} (pendenze lungo gli assi $x_1$ e $x_2$);
+					\item $c_3 x_1^2$ e $c_4 x_2^2$ sono i \textbf{termini quadratici puri} (curvatura della superficie lungo ciascuna direzione);
+					\item $c_5 x_1 x_2$ è il \textbf{termine di interazione bilineare} (\texttt{x1:x2}), che modella l'effetto congiunto dei due predittori (torsione della superficie quando la variazione di $y$ rispetto a $x_1$ dipende dal livello di $x_2$).
+			\end{itemize}
+		\end{definizione}
+	
+		La matrice del disegno $A \in \mathbb{R}^{N \times 6}$ associa a ciascuna osservazione $i$-esima una riga contenente i valori valutati dei monomi del modello:
+		\[
+			\setlength{\arraycolsep}{4pt}
+			A = \begin{bmatrix}
+				1      & x_{1,1} & x_{2,1} & x_{1,1}^2 & x_{2,1}^2 & x_{1,1} x_{2,1} \\
+				1      & x_{1,2} & x_{2,2} & x_{1,2}^2 & x_{2,2}^2 & x_{1,2} x_{2,2} \\
+				\vdots & \vdots  & \vdots  & \vdots    & \vdots    & \vdots          \\
+				1      & x_{1,N} & x_{2,N} & x_{1,N}^2 & x_{2,N}^2 & x_{1,N} x_{2,N}
+			\end{bmatrix},
+			\qquad
+			\mathbf{k} = \begin{bmatrix}
+				c_0 \\ c_1 \\ c_2 \\ c_3 \\ c_4 \\ c_5
+			\end{bmatrix}
+		\]
+		
+		Per visualizzare efficacemente una funzione di due variabili $y = f(x_1, x_2)$ su un grafico bidimensionale si ricorre alle \textbf{curve di livello} (\textit{contour plot}, analoghe alle quelle delle mappe altimetriche), ottenibili in \texttt{ggplot2} mediante \texttt{geom\_contour()} e \texttt{geom\_contour\_filled()}.
+	
+	\subsubsection{Specificazione delle formule bivariati in R e selezione dei termini}
+		Nella regressione a due variabili il numero di possibili combinazioni tra potenze e prodotti incrociati cresce rapidamente con il grado polinomiale. In R è possibile combinare la funzione \texttt{poly()} con gli operatori strutturali \texttt{+} e \texttt{*}:
+	
+		\begin{table}[H]
+			\centering
+			\small
+			\begin{tabular}{>{\raggedright\arraybackslash}p{0.47\linewidth} >{\raggedright\arraybackslash}p{0.47\linewidth}}
+				\toprule
+				\textbf{Formula in R} & \textbf{Termini inclusi nel modello} \\
+				\midrule
+				\texttt{y \textasciitilde{} poly(x1, 2) + poly(x2, 2)} & Effetti additivi fino al $2^\circ$ grado ($1, x_1, x_1^2, x_2, x_2^2$), senza interazioni \\
+				\addlinespace
+				\texttt{y \textasciitilde{} poly(x1, 2) * poly(x2, 2)} & Prodotto tensoriale completo ($9$ parametri: include inoltre $x_1 x_2, x_1^2 x_2, x_1 x_2^2, x_1^2 x_2^2$) \\
+				\addlinespace
+				\texttt{y \textasciitilde{} poly(x1, 2, raw = T) + poly(x2, 2, raw = T) + x1:x2} & Modello parsimonioso con polinomi canonici e sola interazione bilineare \\
+				\bottomrule
+			\end{tabular}
+			\caption{Confronto tra le principali specificazioni polinomiali a due variabili in R.}
+			\label{tab:formule_2var}
+		\end{table}
+		
+		\begin{nota}
+			\textbf{Strategia operativa per la selezione del modello (principio di parsimonia):}
+			\begin{enumerate}[leftmargin=*, nosep]
+				\item \textbf{Esplorazione con polinomi ortonormali (\texttt{raw = FALSE}):} si adatta inizialmente un modello sovra-parametrizzato con interazione completa (\texttt{poly(x1, 2) * poly(x2, 2)}). Poiché la base ortonormale elimina la multicollinearità tra i termini, i $p$-value riportati in \texttt{summary()} (e i relativi codici di significatività \texttt{***}, \texttt{**}, \texttt{*}) permettono di discriminare in modo affidabile quali termini siano fisicamente rilevanti ($p < 0.05$) e quali siano invece attribuibili al solo rumore sperimentale ($p > 0.05$).
+				
+				\item \textbf{Riadattamento del modello ridotto con polinomi grezzi (\texttt{raw = TRUE}):} una volta eliminati i termini non significativi, si regredisce il modello parsimonioso impostando \texttt{raw = TRUE} (o esplicitando le potenze con \texttt{I()}) in modo da ottenere direttamente le stime dei coefficienti algebrici reali della legge fisica ed evitare il sovra-adattamento.
+			\end{enumerate}
+		\end{nota}
+	
+	\subsubsection{Esempio: regressione di una superficie con repliche sperimentali}
+	\begin{esempio}
+		Si consideri il processo fisico descritto dalla funzione teorica a due variabili:
+		$$y(x_1, x_2) = 10 - x_1 + 0.1 x_1^2 + 0.1(-10 x_2 + 1.5 x_2^2) + 0.05 x_1 x_2 = 10 - x_1 + 0.1 x_1^2 - x_2 + 0.15 x_2^2 + 0.05 x_1 x_2$$
+		definita sul dominio $[0, 10] \times [0, 10]$. Costruiamo dapprima la griglia regolare completa \texttt{dfn} ($50 \times 50 = 2500$ punti) tramite \texttt{expand.grid()} per rappresentare le curve di livello della superficie esatta, quindi simuliamo una campagna sperimentale campionando casualmente $N_s = 100$ condizioni operative ed effettuando $\text{rpt} = 3$ \textbf{misure ripetute (repliche)} per ciascun punto, affette da rumore gaussiano.
+		
+		\begin{codiceR}{}
+library(tidyverse)
+library(adas.utils)
+
+# Definizione della legge teorica a due variabili
+y <- function(x1, x2) {
+  10 - x1 + 0.1 * x1^2 + 0.1 * (-10 * x2 + 1.5 * x2^2) + 0.05 * x1 * x2	
+}
+
+# Costruzione della griglia regolare N x N per la superficie di riferimento
+N <- 50
+dfn <- expand.grid(
+  x1 = seq(0, 10, length.out = N),
+  x2 = seq(0, 10, length.out = N)
+) %>%
+  mutate(y = y(x1, x2))
+
+# Grafico altimetrico (curve di livello piene) della superficie vera
+dfn %>%
+  ggplot(aes(x = x1, y = x2, z = y)) +
+  geom_contour_filled() +
+  labs(x = "x1", y = "x2", fill = "y", title = "Superficie teorica y(x1, x2)")
+
+# Campionamento di Ns = 100 punti con rpt = 3 repliche sperimentali ciascuno
+set.seed(10)
+Ns  <- 100
+rpt <- 3
+
+df <- dfn %>%
+  slice_sample(n = Ns) %>%
+  slice(rep(1:n(), each = rpt)) %>% # Replica ogni riga 3 volte
+  mutate(y = y + rnorm(n(), 0, range(y) / 25)) # Aggiunta del rumore di misura
+
+# Visualizzazione dei punti campionati (dimensione proporzionale a y) sulla griglia
+dfn %>%
+  ggplot(aes(x = x1, y = x2)) +
+  geom_point(alpha = 1/4) +
+  geom_point(aes(size = y), data = df, color = "red") +
+  labs(x = "x1", y = "x2", size = "y misurata", title = "Punti sperimentali campionati")
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{reg2var_superficie}
+				\captionof{figure}{Rappresentazione a curve di livello (\texttt{geom\_contour\_filled}) della superficie teorica $y(x_1, x_2)$.}
+				\label{fig:reg2var_superficie}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{reg2var_campioni}
+				\captionof{figure}{Distribuzione dei $100$ punti sperimentali campionati sulla griglia (punti rossi con diametro proporzionale alla risposta).}
+				\label{fig:reg2var_campioni}
+			\end{center}
+		\end{plotR}
+		
+		Per identificare la struttura del modello senza conoscerla a priori, eseguiamo una prima regressione completa con polinomi ortonormali di secondo grado e tutte le interazioni (\texttt{poly(x1, 2) * poly(x2, 2)}), ispezionando i $p$-value dei singoli termini tramite \texttt{summary()}.
+		
+		\begin{codiceR}{Selezione dei termini significativi e confronto delle curve di livello}
+# 1. Modello completo esplorativo con polinomi ortonormali (raw = FALSE)
+df.lm.full <- lm(y ~ poly(x1, 2) * poly(x2, 2), data = df)
+summary(df.lm.full)
+
+# Dal summary() risultano significativi (p-value < 0.05) solo i termini fino al 2° grado
+# in x1, fino al 2° grado in x2 e l'interazione bilineare x1:x2.
+# 2. Modello ridotto con polinomi canonici (raw = TRUE) per stimare i parametri fisici
+df.lm <- lm(y ~ poly(x1, 2, raw = TRUE) + poly(x2, 2, raw = TRUE) + x1:x2, data = df)
+summary(df.lm)
+coef(df.lm)
+
+# 3. Confronto grafico tra superficie vera (riempimento) e superficie regredita (linee)
+dfn %>%
+  add_predictions(df.lm) %>%
+  ggplot(aes(x = x1, y = x2)) +
+  geom_contour_filled(aes(z = y)) +
+  geom_contour(aes(z = pred), color = "white", linewidth = 0.7) +
+  labs(
+    x = "x1", y = "x2", fill = "y vera",
+    title = "Confronto tra superficie teorica e curve di livello regredite"
+  )
+		\end{codiceR}
+		
+		\begin{outputR}
+Call:
+lm(formula = y ~ poly(x1, 2) * poly(x2, 2), data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.94699 -0.30629 -0.02888  0.26927  2.56511 
+
+Coefficients:
+                           Estimate Std. Error t value Pr(>|t|)    
+(Intercept)                 9.94184    0.03579 277.800   <2e-16 ***
+poly(x1, 2)1               14.22990    0.62863  22.637   <2e-16 ***
+poly(x1, 2)2                9.82463    0.61840  15.887   <2e-16 ***
+poly(x2, 2)1               40.88410    0.61227  66.774   <2e-16 ***
+poly(x2, 2)2               17.26862    0.67978  25.403   <2e-16 ***
+poly(x1, 2)1:poly(x2, 2)1 116.51708   11.25984  10.348   <2e-16 ***
+poly(x1, 2)2:poly(x2, 2)1 -19.88825   10.76039  -1.848   0.0656 .  
+poly(x1, 2)1:poly(x2, 2)2   2.18604   12.71917   0.172   0.8637    
+poly(x1, 2)2:poly(x2, 2)2   6.44847   11.20853   0.575   0.5655    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.5707 on 291 degrees of freedom
+Multiple R-squared:  0.9606,	Adjusted R-squared:  0.9595 
+F-statistic: 887.6 on 8 and 291 DF,  p-value: < 2.2e-16
+
+
+Call:
+lm(formula = y ~ poly(x1, 2, raw = TRUE) + poly(x2, 2, raw = TRUE) + 
+x1:x2, data = df)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.91662 -0.31434 -0.01105  0.29207  2.58908 
+
+Coefficients:
+                          Estimate Std. Error t value Pr(>|t|)    
+(Intercept)               9.553643   0.232081   41.16   <2e-16 ***
+poly(x1, 2, raw = TRUE)1 -0.820828   0.057690  -14.23   <2e-16 ***
+poly(x1, 2, raw = TRUE)2  0.082290   0.004851   16.96   <2e-16 ***
+poly(x2, 2, raw = TRUE)1 -0.880389   0.060885  -14.46   <2e-16 ***
+poly(x2, 2, raw = TRUE)2  0.139146   0.004793   29.03   <2e-16 ***
+x1:x2                     0.047324   0.004660   10.16   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Residual standard error: 0.5717 on 294 degrees of freedom
+Multiple R-squared:  0.9601,	Adjusted R-squared:  0.9594 
+F-statistic:  1414 on 5 and 294 DF,  p-value: < 2.2e-16
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{reg2var_predizione}
+				\captionof{figure}{Sovrapposizione delle curve di livello del modello regredito (linee continue) alle fasce altimetriche della superficie teorica.}
+				\label{fig:reg2var_predizione}
+			\end{center}
+		\end{plotR}
+		
+		\noindent\textbf{Interpretazione dei risultati:}
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Riduzione del modello:} nel primo modello completo (\texttt{poly(x1, 2) * poly(x2, 2)}), i termini di ordine superiore ($x_1^2 x_2$, $x_1 x_2^2$ e $x_1^2 x_2^2$) presentano $p$-value elevati e privi di stelle di significatività, confermando che non appartengono al processo fisico.
+			\item \textbf{Stima dei coefficienti:} nel modello ridotto con \texttt{raw = TRUE}, i sei coefficienti restituiti da \texttt{coef(df.lm)} approssimano fedelmente i parametri teorici della legge generatrice ($c_0 = 10$, $c_1 = -1$, $c_2 = 0.1$, $c_3 = -1$, $c_4 = 0.15$, $c_5 = 0.05$).
+			\item \textbf{Verifica grafica:} le isolinee calcolate dal modello regredito (\texttt{geom\_contour(aes(z = pred))}) ricalcano con relativa precisione i confini delle fasce altimetriche della superficie vera su tutto il dominio $[0, 10] \times [0, 10]$.
+		\end{itemize}
+	\end{esempio}
+	
+\end{document}
