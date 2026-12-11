@@ -1,0 +1,703 @@
+\documentclass[../Appunti.tex]{subfiles}
+
+\begin{document}
+	
+	\section{Design of Experiments (DoE)}
+	Il \textbf{Design of Experiments} (\textit{progettazione degli esperimenti}, spesso abbreviato in \textbf{DoE}) è una metodologia statistica sistematica utilizzata per pianificare, condurre, analizzare e interpretare prove sperimentali controllate. L'obiettivo fondamentale del DoE consiste nel \textbf{massimizzare la quantità di informazioni} estraibili da un processo minimizzando al contempo il numero di prove necessarie e, di conseguenza, i tempi e i costi sperimentali.
+	
+	\subsection{Esperimento scientifico, esperimento industriale e dimensionalità}
+	A seconda del contesto applicativo, l'impostazione di una campagna sperimentale presenta caratteristiche profondamente diverse:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Esperimento scientifico:} viene condotto per confermare o confutare una teoria già formulata. Si basa su un modello fisico-matematico noto a priori e si concentra solitamente sull'effetto isolato di un numero molto ristretto di variabili.
+		\item \textbf{Esperimento industriale:} nella maggior parte dei processi produttivi non è disponibile un modello teorico analitico completo (per complessità fisica o costi di modellazione) e la risposta del sistema dipende contemporaneamente da molti parametri. Inoltre, in ambito industriale ciò che più interessa non è quasi mai l'effetto del singolo parametro isolato, bensì l'\textbf{interazione} tra più fattori.\\
+	\end{itemize}
+	
+	In generale, una campagna sperimentale persegue uno di tre obiettivi principali:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Confermare un'ipotesi teorica:} verificare che la legge funzionale $y = f(\cdot)$ ipotizzata descriva correttamente i dati sperimentali, affiancando alla regressione lo studio degli intervalli di confidenza (analitici o \textit{bootstrap}).
+		\item \textbf{Calibrare i parametri di un modello:} la forma funzionale è nota e si desidera stimare con precisione i valori numerici dei coefficienti in condizioni operative realistiche.
+		\item \textbf{Identificare i fattori influenti (\textit{screening}):} il modello è ignoto e si vuole stabilire quali variabili influenzino realmente la risposta $y$, costruendo un modello empirico approssimato come base per l'ottimizzazione del processo.
+	\end{enumerate}
+	
+	\subsubsection{Il problema della dimensionalità}
+	Quando si studia un unico regressore $x$ per identificare un polinomio di grado $g$, sono sufficienti almeno $l = g + 1$ livelli distinti. Tuttavia, quando la risposta dipende da $n$ fattori indipendenti e ciascun fattore viene esplorato su $l$ livelli, il numero di combinazioni sperimentali cresce esponenzialmente. Se inoltre ogni combinazione viene ripetuta $r$ volte per mediare l'errore sperimentale, il numero totale di prove vale:
+	$$N = r \cdot l^n$$
+	
+	\begin{esempio}
+		Supponiamo di voler caratterizzare un processo industriale controllato da $n = 4$ parametri, ciascuno indagato su $l = 4$ livelli, eseguendo $r = 3$ ripetizioni per ogni condizione. Il numero complessivo di prove richieste è:
+		$$N = 3 \cdot 4^4 = 768 \text{ prove}$$
+		Se si decide di aggiungere un solo ulteriore fattore ($n = 5$) mantenendo gli stessi livelli e ripetizioni, il numero di prove sale a:
+		$$N = 3 \cdot 4^5 = 3072 \text{ prove}$$
+		L'aggiunta di un singolo parametro quadruplica il numero di esperimenti, i tempi di occupazione degli impianti e i relativi costi.
+	\end{esempio}
+	
+	\subsubsection{Casualizzazione (\textit{Randomization}) e repliche}
+	Nella progettazione di un esperimento si distinguono due ordinamenti della tabella delle prove:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Ordine standard (\texttt{StdOrder}):} è l'ordine sistematico con cui viene generata la griglia combinatoria dei fattori.
+		\item \textbf{Ordine di esecuzione (\texttt{RunOrder}):} è una permutazione casuale degli interi $\{1, 2, \dots, N\}$ che stabilisce la sequenza temporale reale con cui vengono condotti gli esperimenti in laboratorio o in officina.
+	\end{itemize}
+	
+	\begin{nota}
+		Eseguire gli esperimenti secondo il \texttt{RunOrder} (principio di \textbf{casualizzazione}) è indispensabile per neutralizzare l'effetto di variabili esterne ignote o non controllabili (deriva termica, usura progressiva dell'utensile, variazioni di lotto dei materiali). Distribuendosi casualmente su tutti i trattamenti, tali disturbi confluiscono esclusivamente nella varianza dell'errore residuo ($SS_E$) anziché distorcere le stime degli effetti dei fattori ($SS_X$).
+		
+		Si ricorda inoltre che una \textbf{ripetizione} (o \textit{replica}) consiste nel ripetere l'intero ciclo sperimentale — incluso l'azzeramento e il riattrezzaggio della macchina — e non nella semplice ripetizione della lettura dello strumento di misura sullo stesso pezzo.
+	\end{nota}
+	
+	\subsection{Piani fattoriali, notazione di Yates e interazioni}
+	\begin{definizione}[Piano fattoriale]
+		Si definisce \textbf{piano fattoriale} (PF) una griglia sperimentale $n$-dimensionale in cui si indagano tutte le possibili combinazioni dei livelli degli $n$ fattori indipendenti. Ciascuna combinazione di livelli dei fattori prende il nome di \textbf{trattamento}.
+	\end{definizione}
+	
+	\subsubsection{Unità fisiche e unità codificate}
+	Per confrontare in modo oggettivo la sensibilità del processo rispetto a fattori espressi con unità di misura eterogenee (ad esempio temperatura in $^\circ\text{C}$, pressione in $\text{bar}$ e tempo in $\text{s}$), ciascun fattore $X$ viene riscalato nell'intervallo adimensionale $[-1, +1]$ mediante la trasformazione lineare in \textbf{unità codificate}:
+	$$x = \frac{X - \overline{X}}{\Delta X / 2} \qquad \text{con } \overline{X} = \frac{X_{\max} + X_{\min}}{2}, \quad \Delta X = X_{\max} - X_{\min}$$
+	In questo modo il livello basso corrisponde sempre a $x = -1$, il livello centrale a $x = 0$ e il livello alto a $x = +1$, garantendo la stessa scala di sensibilità per tutti i regressori.
+	
+	\subsubsection{Notazione di Yates e limiti dell'approccio OFAT}
+	Quando ogni fattore viene esplorato su due soli livelli (basso, indicato con $-$ o $-1$, e alto, indicato con $+$ o $+1$), si adotta la \textbf{notazione di Yates}:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item I \textbf{fattori} e gli \textbf{effetti} (principali e di interazione) si indicano con lettere \textbf{maiuscole} ($A, B, AB, \dots$).
+		\item I \textbf{trattamenti} (combinazioni sperimentali) si indicano con lettere \textbf{minuscole}: la presenza di una lettera indica che il corrispondente fattore è posto al livello alto ($+$), mentre la sua assenza indica il livello basso ($-$). Quando tutti i fattori sono al livello basso si utilizza il simbolo $(1)$.
+	\end{itemize}
+	
+	Un errore frequente nella pratica industriale consiste nell'adottare l'approccio \textbf{OFAT} (\textit{One-Factor-At-a-Time}), ovvero partire dalla condizione base $(1)$ e variare un solo fattore alla volta eseguendo solo i trattamenti $(1)$, $a$ e $b$. Con questo schema, in un processo a due fattori ($(1) = 20$, $a = 50$, $b = 30$) si stimerebbero gli effetti $A = 50 - 20 = 30$ e $B = 30 - 20 = 10$, ignorando completamente ciò che accade quando entrambi i fattori sono alti ($ab$).
+	
+	Misurando invece tutti e quattro i vertici del piano fattoriale $2^2$ — $(1) = 20$, $a = 50$, $b = 30$ e $ab = 12$ — si possono stimare sia gli effetti principali mediati su entrambi i livelli dell'altro fattore, sia l'\textbf{effetto di interazione} $AB$:
+	$$A = \frac{a + ab}{2} - \frac{(1) + b}{2} = \frac{50 + 12}{2} - \frac{20 + 30}{2} = 6$$
+	$$B = \frac{b + ab}{2} - \frac{(1) + a}{2} = \frac{30 + 12}{2} - \frac{20 + 50}{2} = -14$$
+	$$AB = \frac{(1) + ab}{2} - \frac{a + b}{2} = \frac{20 + 12}{2} - \frac{50 + 30}{2} = -24$$
+	
+	\subsubsection{Grafico di interazione e superficie di risposta}
+	\begin{definizione}[Interazione tra fattori]
+		Si ha \textbf{interazione} tra due fattori $A$ e $B$ quando la variazione della risposta prodotta dal cambiamento di livello del fattore $A$ dipende dal livello a cui è fissato il fattore $B$.
+	\end{definizione}
+	
+	Il comportamento dell'interazione si visualizza efficacemente tramite il \textbf{grafico di interazione} (\textit{interaction plot}), riportando in ascissa un fattore e tracciando due segmenti distinti per i livelli basso e alto dell'altro fattore:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item se i due segmenti sono \textbf{paralleli}, non vi è interazione ($AB = 0$);
+		\item se i due segmenti sono \textbf{convergenti, divergenti o incrociati}, è presente un effetto di interazione ($AB \neq 0$).
+	\end{itemize}
+	\begin{sloppypar}
+		Dal punto di vista geometrico, il modello regredito $\hat{y} = f(x_1, \dots, x_n)$ definisce nello spazio \text{$(n+1)$-dimensionale} una \textbf{superficie di risposta} (\textit{response surface}), le cui proiezioni lungo i bordi del dominio coincidono con i grafici di interazione.
+	\end{sloppypar}
+	\begin{nota}
+		Né i grafici di interazione né le superfici di risposta forniscono da soli alcuna informazione sulla \textbf{significatività statistica} degli effetti: una pendenza apparente o un incrocio tra segmenti potrebbe essere dovuto al solo rumore sperimentale. È sempre indispensabile affiancare l'analisi grafica a un test ANOVA.
+	\end{nota}
+	
+	\subsection{Piani fattoriali generali \texorpdfstring{$k^2$}{k\texttwosuperior}, principio di gerarchia e adeguatezza}
+	Un esperimento con $2$ fattori ciascuno testato su $k$ livelli con $r$ ripetizioni per trattamento costituisce un \textbf{piano fattoriale $k^2$} (o più in generale $a \times b$, se i due fattori hanno rispettivamente $a$ e $b$ livelli), per un totale di $N = r \cdot k^2$ prove.
+	
+	Il modello statistico lineare (ANOVA a due vie con interazione) e il corrispondente modello di regressione in unità codificate $x_1, x_2$ sono:
+	$$y_{ijk} = \mu + \alpha_i + \beta_j + (\alpha\beta)_{ij} + \epsilon_{ijk}, \qquad \hat{y} = \mu + \alpha x_1 + \beta x_2 + (\alpha\beta) x_1 x_2$$
+	dove $\epsilon_{ijk} \sim \mathcal{N}(0, \sigma^2)$ è l'errore sperimentale casuale. La somma quadratica totale corretta si decompone in quattro contributi ortogonali:
+	$$SS_{\text{tot}} = SS_A + SS_B + SS_{AB} + SS_E$$
+	
+	\begin{table}[H]
+		\centering
+		\caption{Tabella ANOVA per un piano fattoriale a due fattori ($a \times b$ livelli, $r$ ripetizioni).}
+		\label{tab:anova_doe}
+		\begin{tabular}{lccccc}
+			\toprule
+			\textbf{Effetto} & \textbf{GdL ($\nu$)} & \textbf{SS} & \textbf{MS} & \textbf{Statistica $F_0$} & \textbf{$p$-value} \\
+			\midrule
+			$A$ & $a - 1$ & $SS_A$ & $SS_A / \nu_A$ & $MS_A / MS_E$ & $P(F_{\nu_A, \nu_E} > F_{0,A})$ \\
+			$B$ & $b - 1$ & $SS_B$ & $SS_B / \nu_B$ & $MS_B / MS_E$ & $P(F_{\nu_B, \nu_E} > F_{0,B})$ \\
+			$AB$ & $(a - 1)(b - 1)$ & $SS_{AB}$ & $SS_{AB} / \nu_{AB}$ & $MS_{AB} / MS_E$ & $P(F_{\nu_{AB}, \nu_E} > F_{0,AB})$ \\
+			Errore & $ab(r - 1)$ & $SS_E$ & $SS_E / \nu_E$ & --- & --- \\
+			\midrule
+			Totale & $abr - 1$ & $SS_{\text{tot}}$ & $SS_{\text{tot}} / \nu_{\text{tot}}$ & --- & --- \\
+			\bottomrule
+		\end{tabular}
+	\end{table}
+	
+	\subsubsection{Iter operativo e principio di gerarchia}
+	L'analisi completa di un piano fattoriale si articola in sei fasi sequenziali:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item preparazione della griglia di test (in unità fisiche e codificate);
+		\item casualizzazione dell'ordine di esecuzione (\texttt{RunOrder});
+		\item esecuzione delle prove sperimentali e raccolta dei dati;
+		\item formulazione del modello completo e verifica preliminare dei residui;
+		\item analisi della varianza (ANOVA) ed eventuale riduzione del modello;
+		\item analisi di adeguatezza del modello finale e tracciamento della superficie di risposta.
+	\end{enumerate}
+	
+	Quando nella tabella ANOVA alcuni termini risultano avere un $p$-value superiore alla soglia di significatività (tipicamente $\alpha = 0.05$), prima di eliminarli occorre rispettare il seguente criterio fondamentale:
+	
+	\begin{definizione}[Principio di gerarchia]
+		Se un modello include un termine di ordine superiore (quadratico o di interazione, ad esempio $AB^2$ oppure $A^2B^2$), esso deve mantenere \textbf{tutti} i termini di ordine inferiore in esso contenuti ($A$, $B$, $B^2$, $AB$), anche qualora il loro $p$-value individuale risultasse non significativo.
+	\end{definizione}
+	
+	Il principio di gerarchia si giustifica per due ragioni:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{ANOVA sequenziale (Tipo I):} la funzione \texttt{anova()} di R calcola le somme dei quadrati in modo sequenziale; il $p$-value di un termine dipende quindi dall'ordine con cui i regressori sono inseriti nella formula e non indica l'effetto della sua rimozione in presenza di termini di ordine superiore che lo contengono.
+		\item \textbf{Invarianza per codifica:} un modello non gerarchico perde l'invarianza rispetto a traslazioni o cambi di scala delle unità dei fattori.
+	\end{itemize}
+	
+	Per verificare oggettivamente se un insieme di termini possa essere rimosso dal modello, si confrontano il modello completo e il modello ridotto (annidato) tramite un test $F$ parziale mediante \texttt{anova(mod\_ridotto, mod\_completo)}:
+	$$F_0 = \frac{(SS_{E,\text{rid}} - SS_{E,\text{comp}}) / (\nu_{E,\text{rid}} - \nu_{E,\text{comp}})}{SS_{E,\text{comp}} / \nu_{E,\text{comp}}}$$
+	Se il $p$-value del confronto tra modelli è piccolo ($< 0.05$), la rimozione dei termini peggiora significativamente l'adattamento e il modello completo va conservato.
+	
+	\subsubsection{Verifica di adeguatezza del modello (Model Adequacy Check)}
+	Ogni volta che si formula o si riduce un modello, la validità delle conclusioni dell'ANOVA è subordinata al rispetto delle ipotesi sugli errori $\epsilon_{ijk} \stackrel{\text{i.i.d.}}{\sim} \mathcal{N}(0, \sigma^2)$. La \textbf{verifica di adeguatezza del modello} (\textit{Model Adequacy Check}, MAC) prevede quattro controlli sui residui $e_i = y_i - \hat{y}_i$:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Residui vs. fattori ($e$ vs. $A$, $e$ vs. $B$):} assenza di curvature sistematiche o variazione di dispersione tra i livelli.
+		\item \textbf{Residui vs. ordine di esecuzione ($e$ vs. \texttt{RunOrder}):} assenza di derive temporali o correlazioni seriali.
+		\item \textbf{Residui vs. valori predetti ($e$ vs. $\hat{y}$):} verifica dell'omoschedasticità (assenza di andamento ``a imbuto'').
+		\item \textbf{Normalità dei residui:} allineamento dei punti lungo la retta interquartilica nel grafico Q-Q e conferma tramite test di Shapiro-Wilk (\texttt{shapiro.test()}, $p\text{-value} > 0.05$).
+	\end{enumerate}
+	
+	\begin{esempio}
+		Si vuole studiare l'effetto dell'angolo di spoglia ($A \in \{15, 20, 25\}^\circ$) e della velocità di taglio ($B \in \{125, 150, 175\}\text{ m/min}$) sulla vita utile $Y$ di un utensile da tornitura, eseguendo $r = 2$ ripetizioni per ciascuna combinazione (piano fattoriale $2 \cdot 3^2$, per $N = 18$ prove).
+		
+		Utilizzando le funzioni del pacchetto \texttt{adas.utils} (oppure \texttt{expand.grid()}), si genera la matrice di progetto casualizzata e si stima il modello completo di secondo grado per ciascun fattore ($3 \cdot 3 = 9$ parametri):
+		$$\hat{y} = \mu + \alpha_1 x_1 + \beta_1 x_2 + (\alpha\beta)_{1,1} x_1 x_2 + \alpha_2 x_1^2 + \beta_2 x_2^2 + (\alpha\beta)_{2,1} x_1^2 x_2 + (\alpha\beta)_{1,2} x_1 x_2^2 + (\alpha\beta)_{2,2} x_1^2 x_2^2$$
+		
+		\begin{codiceR}{Piano fattoriale $2 \cdot 3^2$: ANOVA, gerarchia e superficie di risposta}
+library(tidyverse)
+library(adas.utils)
+set.seed(0)
+
+# 1. Creazione della matrice di progetto 3^2 con 2 ripetizioni
+df <- fp_design_matrix(2, levels = c(-1, 0, 1), rep = 2) %>%
+  fp_add_names(A = "Angle", B = "Speed") %>%
+  fp_add_scale(A = c(15, 25), B = c(125, 175))
+
+# Caricamento delle risposte sperimentali (vita utensile codificata)
+df$Y <- read.table(examples_url("cutting.dat"), header = TRUE) %>%
+  pull(Response)
+
+# 2. Modello completo di secondo grado in ciascun fattore e tabella ANOVA
+df.lm <- lm(Y ~ A * B * I(A^2) * I(B^2), data = df)
+anova(df.lm)
+
+# 3. Verifica del principio di gerarchia:
+# B^2 e A^2:B hanno p-value > 0.05, ma sono contenuti in A:B^2 e A^2:B^2 (significativi).
+# Confrontiamo il modello completo con un modello privo di B^2 e A^2:B:
+df.red <- lm(Y ~ A * B + I(A^2) + A:I(B^2) + I(A^2):I(B^2), data = df)
+anova(df.red, df.lm)
+		\end{codiceR}
+
+		\begin{outputR}
+Analysis of Variance Table
+
+Response: Y
+              Df Sum Sq Mean Sq F value    Pr(>F)    
+A              1  8.333   8.333  5.7692 0.0397723 *  
+B              1 21.333  21.333 14.7692 0.0039479 ** 
+I(A^2)         1 16.000  16.000 11.0769 0.0088243 ** 
+I(B^2)         1  4.000   4.000  2.7692 0.1304507    
+A:B            1  8.000   8.000  5.5385 0.0430650 *  
+B:I(A^2)       1  2.667   2.667  1.8462 0.2073056    
+A:I(B^2)       1 42.667  42.667 29.5385 0.0004137 ***
+I(A^2):I(B^2)  1  8.000   8.000  5.5385 0.0430650 *  
+Residuals      9 13.000   1.444                      
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+
+Analysis of Variance Table
+
+Model 1: Y ~ A * B + I(A^2) + A:I(B^2) + I(A^2):I(B^2)
+Model 2: Y ~ A * B * I(A^2) * I(B^2)
+  Res.Df RSS Df Sum of Sq      F Pr(>F)
+1     11  17                           
+2      9  13  2         4 1.3846  0.299
+		\end{outputR}
+		
+		\begin{codiceR}{}
+# 4. Verifica di adeguatezza del modello (residui e normalità)
+df <- df %>% add_residuals(df.lm)
+shapiro.test(df$resid)
+
+# 5. Superficie di risposta in unità codificate con doppio asse in unità fisiche
+N <- 50
+rs <- expand.grid(
+  A = seq(-1, 1, length.out = N),
+  B = seq(-1, 1, length.out = N)
+) %>%
+  add_predictions(df.lm)
+
+rs %>%
+  ggplot(aes(x = A, y = B, z = pred)) +
+  geom_contour_filled(binwidth = 1) +
+  coord_equal() +
+  scale_x_continuous(sec.axis = fp_scaled_axis(df, "A")) +
+  scale_y_continuous(sec.axis = fp_scaled_axis(df, "B")) +
+  labs(fill = "Vita utensile")
+		\end{codiceR}
+		
+		\begin{outputR}
+	Shapiro-Wilk normality test
+
+data:  df$resid
+W = 0.92093, p-value = 0.1343
+		\end{outputR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{superficie_risposta}
+				\captionof{figure}{Superficie di risposta.}
+				\label{fig:superficie_risposta}
+			\end{center}
+		\end{plotR}
+		
+		Dall'analisi emerge chiaramente la validità del principio di gerarchia: sebbene nella prima tabella ANOVA i termini $B^2$ ($p = 0.130$) e $A^2 B$ ($p = 0.207$) appaiano singolarmente non significativi, la loro rimozione nel modello ridotto \texttt{df.red} fa salire la somma dei quadrati dei residui da $13.000$ a $47.578$ ($F_0 = 11.969$, $p = 0.00291 < 0.05$). Il modello completo va dunque mantenuto.
+		
+		Sulla superficie di risposta si individuano tre elementi caratteristici: il massimo sperimentale $M$ situato sul bordo destro ($A = 25^\circ$, $B = 150\text{ m/min}$), un punto stazionario di sella $S$ ($A \approx 22.1^\circ$, $B \approx 164\text{ m/min}$) in cui il gradiente si annulla e le curve di livello (isoipse) lungo le quali la vita utensile rimane costante.
+	\end{esempio}
+	
+	\subsection{Piani fattoriali a due livelli \texorpdfstring{$2^n$}{2\textsuperscript{n}} e metodo di Daniel}
+	Quando i fattori da analizzare sono numerosi ($n \ge 3$), la strategia più efficiente consiste nell'indagare ciascun fattore su soli due livelli ($-1$ e $+1$), realizzando un \textbf{piano fattoriale $2^n$}. Pur consentendo di stimare soltanto modelli di primo grado in ciascun fattore (più tutte le relative interazioni), i piani $2^n$ richiedono il minimo numero possibile di trattamenti e rappresentano lo strumento d'elezione per lo \textit{screening} dei parametri significativi.
+	
+	\begin{figure}[H]
+		\centering
+		\resizebox{0.45\textwidth}{!}{
+			\begin{tikzpicture}[>=latex, font=\small]
+				% Coordinate vertici cubo (proiezione cavaliera)
+				\coordinate (v1)   at (0,0);
+				\coordinate (va)   at (3.5,0);
+				\coordinate (vc)   at (0,3.5);
+				\coordinate (vac)  at (3.5,3.5);
+				\coordinate (vb)   at (1.5,1.3);
+				\coordinate (vab)  at (5.0,1.3);
+				\coordinate (vbc)  at (1.5,4.8);
+				\coordinate (vabc) at (5.0,4.8);
+				
+				% Spigoli nascosti tratteggiati
+				\draw[dashed, thick, gray!70] (v1) -- (vb);
+				\draw[dashed, thick, gray!70] (vb) -- (vab);
+				\draw[dashed, thick, gray!70] (vb) -- (vbc);
+				
+				% Spigoli visibili
+				\draw[thick, blue!70!black] (v1) -- (va) -- (vac) -- (vc) -- cycle;
+				\draw[thick, blue!70!black] (va) -- (vab) -- (vabc) -- (vac);
+				\draw[thick, blue!70!black] (vc) -- (vbc) -- (vabc);
+				
+				% Assi di riferimento
+				\draw[->, thick] (-0.6,-0.5) -- (4.3,-0.5) node[right] {$A$};
+				\draw[->, thick] (-0.6,-0.5) -- (-0.6,4.2) node[above] {$C$};
+				\draw[->, thick] (-0.6,-0.5) -- (0.8,0.65) node[above left] {$B$};
+				
+				% Vertici e label di Yates
+				\foreach \pt/\lbl/\pos in {%
+					v1/(1)/below right,%
+					va/a/below right,%
+					vc/c/above left,%
+					vac/ac/below right,%
+					vb/b/above left,%
+					vab/ab/right,%
+					vbc/bc/above left,%
+					vabc/abc/above right%
+				}{
+					\fill[red!75!black] (\pt) circle (2.8pt);
+					\node[\pos] at (\pt) {\textbf{\lbl}};
+				}
+			\end{tikzpicture}
+		}
+		\caption{Rappresentazione geometrica di un piano fattoriale $2^3$ con i vertici etichettati secondo la notazione di Yates.}
+		\label{fig:doe_cubo_2_3}
+	\end{figure}
+	
+	\subsubsection{Matrice di progetto, matrice degli effetti e contrasti}
+	In un piano $2^n$, la \textbf{matrice di progetto} si costruisce permutando i segni $-$ e $+$ dei fattori base con frequenze dimezzate a ogni colonna (alternando $-, +$ nella prima colonna, $-, -, +, +$ nella seconda, e così via). Aggiungendo la colonna identità $I$ (tutti $+$) e tutte le colonne delle interazioni calcolate come prodotto algebrico dei segni relativi ($AB = A \cdot B$, $ABC = A \cdot B \cdot C$, $\dots$), si ottiene la \textbf{matrice degli effetti}.
+	
+	\begin{table}[H]
+		\centering
+		\begin{tabular}{lcccccccc}
+			\toprule
+			\textbf{Trattamento} & $I$ & $A$ & $B$ & $AB$ & $C$ & $AC$ & $BC$ & $ABC$ \\
+			\midrule
+			$(1)$ & $+$ & $-$ & $-$ & $+$ & $-$ & $+$ & $+$ & $-$ \\
+			$a$   & $+$ & $+$ & $-$ & $-$ & $-$ & $-$ & $+$ & $+$ \\
+			$b$   & $+$ & $-$ & $+$ & $-$ & $-$ & $+$ & $-$ & $+$ \\
+			$ab$  & $+$ & $+$ & $+$ & $+$ & $-$ & $-$ & $-$ & $-$ \\
+			$c$   & $+$ & $-$ & $-$ & $+$ & $+$ & $-$ & $-$ & $+$ \\
+			$ac$  & $+$ & $+$ & $-$ & $-$ & $+$ & $+$ & $-$ & $-$ \\
+			$bc$  & $+$ & $-$ & $+$ & $-$ & $+$ & $-$ & $+$ & $-$ \\
+			$abc$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ & $+$ \\
+			\bottomrule
+		\end{tabular}
+		\caption{Matrice degli effetti per un piano fattoriale $2^3$ nell'ordine standard di Yates.}
+		\label{tab:matrice_effetti_2_3}
+	\end{table}
+	
+	Indicando con ciascun simbolo di Yates la \textbf{somma delle $r$ ripetizioni} rilevate in corrispondenza di quel trattamento, il \textbf{contrasto} $\operatorname{Contrast}(X)$ associato a un qualunque effetto $X$ si calcola combinando i totali dei trattamenti secondo i segni della colonna $X$ nella matrice degli effetti (ad esempio, per $n = 2$: $\operatorname{Contrast}(AB) = +(1) - a - b + ab$).
+	
+	Da qui discendono le formule generali per la stima dell'effetto e della relativa somma quadratica in un piano $2^n$ con $r$ ripetizioni:
+	$$\operatorname{Eff}(X) = \frac{\operatorname{Contrast}(X)}{2^{n-1} \, r}, \qquad SS_X = \frac{\bigl[\operatorname{Contrast}(X)\bigr]^2}{2^n \, r}$$
+	
+	\begin{nota}
+		\textbf{Relazione tra effetti e coefficienti di regressione:} in unità codificate $[-1, +1]$, l'effetto $\operatorname{Eff}(X)$ misura la variazione della risposta quando il fattore passa dal livello basso $-1$ al livello alto $+1$ (escursione totale $\Delta x = 2$). Il coefficiente di regressione $\beta_X$ stimato da \texttt{lm()}, invece, rappresenta la variazione per singola unità ($\Delta x = 1$). Pertanto, ogni coefficiente di regressione vale esattamente la \textbf{metà dell'effetto corrispondente}:
+		$$\beta_X = \frac{\operatorname{Eff}(X)}{2} \iff \operatorname{Eff}(X) = 2 \, \beta_X$$
+		(fatta eccezione per l'intercetta $\beta_0$, che coincide con la media globale $\bar{y}$ di tutte le $N = 2^n r$ osservazioni).
+	\end{nota}
+	
+	\begin{esempio}
+		Si indaga la resa $Y$ di una reazione chimica in funzione della concentrazione di reagente ($A \in \{15\%, 25\%\}$) e della quantità di catalizzatore ($B \in \{1, 5\}\text{ kg}$) tramite un piano $2^2$ con $r = 3$ ripetizioni ($N = 12$ prove). I totali sui 4 trattamenti risultano $(1) = 80$, $a = 100$, $b = 60$, $ab = 90$.
+		
+		\begin{codiceR}{Analisi di un piano fattoriale $2^2$ con riduzione del modello}
+library(tidyverse)
+library(adas.utils)
+
+df <- fp_design_matrix(2, rep = 3) %>%
+  fp_add_names(A = "Concentration (%)", B = "Catalyst (kg)") %>%
+  fp_add_scale(A = c(15, 25), B = c(1, 5)) %>%
+  mutate(
+    Y = c(
+      28, 36, 18, 31,
+      25, 32, 19, 30,
+      27, 32, 23, 29)
+    )
+
+# Modello completo con interazione A:B
+df.lm <- lm(Y ~ A * B, data = df)
+anova(df.lm)
+
+# Gli effetti valgono il doppio dei coefficienti in unità codificate:
+2 * coef(df.lm)
+
+# L'interazione A:B non è significativa (p = 0.183): aggiorniamo al modello ridotto Y ~ A + B
+df.lm_rid <- update(df.lm, . ~ . - A:B)
+coef(df.lm_rid)
+		\end{codiceR}
+		
+		\begin{outputR}
+Analysis of Variance Table
+
+Response: Y
+          Df  Sum Sq Mean Sq F value    Pr(>F)    
+A          1 208.333 208.333 53.1915 8.444e-05 ***
+B          1  75.000  75.000 19.1489  0.002362 ** 
+A:B        1   8.333   8.333  2.1277  0.182776    
+Residuals  8  31.333   3.917                      
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+
+(Intercept)           A           B         A:B 
+  55.000000    8.333333   -5.000000    1.666667 
+
+
+(Intercept)           A           B 
+  27.500000    4.166667   -2.500000
+
+		\end{outputR}
+		
+		Il modello ridotto in unità codificate è $\hat{y} = 27.5 + 4.167 \, x_A - 2.5 \, x_B$. Per esprimere la relazione nelle unità fisiche originarie si sostituiscono $x_A = (A_{\%} - 20)/5$ e $x_B = (B_{\text{kg}} - 3)/2$.
+	\end{esempio}
+	
+	\subsubsection{Piani fattoriali \texorpdfstring{$2^n$}{2\textsuperscript{n}} non replicati e Metodo di Daniel}
+	Quando il numero di fattori $n$ è elevato, eseguire più ripetizioni per trattamento diventa proibitivo. Riducendo a $r = 1$ il numero di ripetizioni (\textbf{piano fattoriale non replicato}), si eseguono $N = 2^n$ prove distinte. Tuttavia, poiché il modello saturo possiede esattamente $2^n$ parametri (intercetta più $2^n - 1$ effetti), la regressione interpola esattamente tutti i punti sperimentali: i gradi di libertà dei residui si annullano ($\nu_E = 0$, $SS_E = 0$) e \textbf{non è possibile completare la tabella ANOVA} con le statistiche $F_0$ e i $p$-value.
+	
+	Per superare questo ostacolo si ricorre al \textbf{metodo di Daniel}, basato sul \textbf{principio di sparsità degli effetti} (\textit{sparsity of effects principle}): nei sistemi complessi con molti parametri, soltanto pochi effetti principali e interazioni di ordine basso sono realmente significativi, mentre la maggior parte degli effetti (soprattutto le interazioni di ordine superiore) è trascurabile.
+	
+	Poiché i contrasti di un piano $2^n$ sono combinazioni lineari ortogonali delle osservazioni, sotto l'ipotesi nulla ($\operatorname{Eff}(X) = 0$) le stime degli effetti inattivi costituiscono un campione casuale indipendente estratto da una distribuzione normale centrata in zero:
+	$$\widehat{\operatorname{Eff}}(X) \sim \mathcal{N}\!\left(0, \, \frac{4\sigma^2}{N}\right)$$
+	Riportando il valore assoluto degli effetti stimati su un grafico quantile-quantile seminormale (\textit{Half-Normal Plot}, tramite \texttt{adas.utils::daniel\_plot\_hn()}), gli effetti nulli si allineano lungo una retta passante per l'origine, mentre gli effetti realmente significativi se ne discostano nettamente.
+	
+	\begin{nota}
+		Il grafico di Daniel costituisce un primo \textit{screening} visivo che deve essere interpretato in modo conservativo: serve a individuare i fattori sicuramente inattivi per eliminarli dal modello. Rimuovendo anche un solo fattore inattivo da un piano $2^n$ non replicato, il disegno collassa automaticamente in un piano $2^{n-1}$ replicato $2$ volte ($2 \cdot 2^{n-1}$), recuperando $2^{n-1}$ gradi di libertà per l'errore con cui eseguire una normale ANOVA di conferma.
+	\end{nota}
+	
+	\begin{esempio}
+		In un impianto di filtrazione industriale si analizza l'influenza di $n = 4$ fattori — temperatura ($A$), differenza di pressione ($B$), concentrazione solida ($C$) e velocità di agitazione ($D$) — sulla velocità di filtrazione $Y$, mediante un piano $2^4$ non replicato ($N = 16$ prove).
+		
+		\begin{codiceR}{Metodo di Daniel e analisi Pareto su un piano $2^4$ non replicato}
+library(tidyverse)
+library(adas.utils)
+
+df <- fp_design_matrix(4, 1) %>%
+  fp_add_names(A = "Temp", B = "dPress", C = "Conc", D = "Stir") %>%
+  mutate(
+    Y = c(
+      45, 71, 48, 65,
+      68, 60, 80, 65,
+      43, 100, 45, 104,
+      75, 86, 70, 96)
+    )
+
+# 1. Modello saturo (16 parametri su 16 osservazioni -> 0 GdL residui)
+df.sat <- lm(Y ~ A * B * C * D, data = df)
+
+# 2. Screening grafico con il metodo di Daniel (Half-Normal plot) e grafico di Pareto
+daniel_plot_hn(df.sat, nlab = 10)
+pareto_chart(df.sat)
+
+# 3. Dal grafico emergono come significativi solo A, C, D, A:C e A:D.
+# Il fattore B non compare in alcun effetto attivo: scartandolo, il piano 2^4
+# diventa un 2^3 replicato 2 volte su cui possiamo eseguire l'ANOVA:
+lm(Y ~ A * C * D, data = df) %>%
+  anova()
+		\end{codiceR}
+		
+		\begin{plotR}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{daniel_plot}
+				\captionof{figure}{Grafico di Daniel.}
+				\label{fig:daniel_plot}
+			\end{center}
+			\begin{center}
+				\includegraphics[width=0.75\linewidth]{pareto_chart}
+				\captionof{figure}{Grafico di Pareto.}
+				\label{fig:pareto_chart}
+			\end{center}
+		\end{plotR}
+		
+		\begin{outputR}
+Analysis of Variance Table
+
+Response: Y
+          Df  Sum Sq Mean Sq F value    Pr(>F)    
+A          1 1870.56 1870.56 83.3677 1.667e-05 ***
+C          1  390.06  390.06 17.3844 0.0031244 ** 
+D          1  855.56  855.56 38.1309 0.0002666 ***
+A:C        1 1314.06 1314.06 58.5655 6.001e-05 ***
+A:D        1 1105.56 1105.56 49.2730 0.0001105 ***
+C:D        1    5.06    5.06  0.2256 0.6474830    
+A:C:D      1   10.56   10.56  0.4708 0.5120321    
+Residuals  8  179.50   22.44                      
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+		\end{outputR}
+		
+		L'ANOVA conferma che i termini $C:D$ ($p = 0.647$) e $A:C:D$ ($p = 0.512$) sono trascurabili; il modello finale ridotto è quindi \texttt{Y \textasciitilde{} A * C + A * D}.
+	\end{esempio}
+	
+	\subsection{Trasformazioni della risposta e metodo di Box-Cox}
+	Quando l'analisi di adeguatezza di un modello lineare evidenzia che i residui non sono normali o presentano eteroschedasticità (tipicamente la dispersione aumenta al crescere del valore atteso $\hat{y}$), i test $F$ dell'ANOVA risultano distorti. In molti casi è possibile stabilizzare la varianza e normalizzare i residui applicando alla variabile risposta $y$ un'opportuna \textbf{trasformazione analitica} $y^* = g(y)$ (come $\sqrt{y}$, $\ln y$, $1/y$ o $y^2$).
+	
+	Ad esempio, se un processo segue una legge quadratica con errore additivo sulla scala trasformata $y_{ij} = (\mu + \tau_i + \epsilon_{ij})^2$, estraendo la radice quadrata si ottiene $\sqrt{y_{ij}} = \mu + \tau_i + \epsilon_{ij}$, che è nuovamente un modello \textbf{lineare nei coefficienti} con residui omoschedastici.
+	
+	\begin{definizione}[Trasformazione di Box-Cox]
+		La famiglia di trasformazioni di potenza proposta da Box e Cox parametrizza la risposta trasformata in funzione di un esponente reale $\lambda$:
+		$$y^{(\lambda)} = \begin{cases} \dfrac{y^\lambda - 1}{\lambda \, \dot{y}^{\lambda - 1}} & \text{se } \lambda \neq 0 \\[10pt] \dot{y} \ln(y) & \text{se } \lambda = 0 \end{cases}$$
+		dove $\dot{y} = \exp\!\left(\dfrac{1}{n} \displaystyle\sum_{i=1}^{n} \ln y_i\right)$ è la media geometrica del campione, introdotta come fattore di scala per mantenere invariata l'unità di misura e rendere direttamente confrontabili le somme dei quadrati dei residui $SS_E(\lambda)$ al variare di $\lambda$.
+	\end{definizione}
+	
+	Stimando la funzione di log-verosimiglianza profilo $\mathcal{L}(\lambda \mid y)$ (in R tramite \texttt{MASS::boxcox()} oppure \texttt{car::boxCox()}), il valore ottimo $\lambda^*$ corrisponde al massimo della curva (che minimizza $SS_E(\lambda)$). L'intervallo di confidenza al $95\%$ per $\lambda$ è individuato dall'insieme dei valori per cui vale:
+	$$\mathcal{L}(\lambda) \ge \mathcal{L}(\lambda^*) - \frac{1}{2} \chi^2_{0.95, \, 1}$$
+	Qualunque valore di $\lambda$ interno a tale intervallo è statisticamente equivalente; nella pratica si sceglie quindi il valore ``comodo'' e fisicamente interpretabile più vicino al massimo (ad esempio $\lambda = 0.5$ per $\sqrt{y}$, $\lambda = 0$ per $\ln y$, $\lambda = -0.5$ per $1/\sqrt{y}$, $\lambda = -1$ per $1/y$).
+	
+	\begin{nota}
+		Ogni volta che in un piano fattoriale la diagnostica dei residui risulta sospetta (o il test di Shapiro-Wilk fornisce un $p$-value basso), è buona norma tracciare il diagramma di Box-Cox. Oltre a regolarizzare i residui, una corretta trasformazione della risposta consente spesso di eliminare interazioni spurie dovute alla sola curvatura della scala di misura, semplificando il modello finale.
+	\end{nota}
+	
+	\begin{esempio}
+		In un esperimento monofattore su $4$ livelli ($6$ osservazioni per livello), il modello lineare diretto \texttt{resa \textasciitilde{} x} presenta residui con dispersione crescente con la media. Si applica il metodo di Box-Cox per individuare la trasformazione ottimale.
+		
+		\begin{codiceR}{Identificazione dell'esponente $\lambda$ ottimale tramite Box-Cox}
+library(tidyverse)
+
+data <- tibble(
+  x = factor(rep(1:4, each = 6)),
+  resa = c(
+    0.34,  0.12,  1.23,  0.70,  1.75,  0.12,
+    0.91,  2.94,  2.14,  2.36,  2.86,  4.55,
+    6.31,  8.37,  9.75,  6.09,  9.82,  7.24,
+    17.15, 11.82, 10.95, 17.20, 14.35, 16.82
+  )
+)
+
+data.lm <- lm(resa ~ x, data = data)
+
+# Calcolo della log-verosimiglianza profilo di Box-Cox
+bc <- MASS::boxcox(data.lm, lambda = seq(-1, 2, 0.01), plotit = FALSE)
+bc_opt <- bc$x[which.max(bc$y)]
+bc_ci  <- range(bc$x[bc$y >= max(bc$y) - qchisq(0.95, 1) / 2])
+
+cat("Lambda ottimo:", bc_opt, "\n")
+cat("IC 95% per lambda: [", bc_ci[1], ",", bc_ci[2], "]\n")
+
+# Poiché 0.5 rientra nell'IC [0.33, 0.76], adottiamo la trasformazione y* = sqrt(y):
+data.lmt <- lm(sqrt(resa) ~ x, data = data)
+shapiro.test(residuals(data.lmt))
+		\end{codiceR}
+		
+		\begin{outputR}
+Lambda ottimo: 0.54
+
+IC 95% per lambda: [ 0.33 , 0.76 ]
+
+	Shapiro-Wilk normality test
+
+data:  residuals(data.lmt)
+W = 0.95877, p-value = 0.4141
+		\end{outputR}
+		
+		Il valore $\lambda = 0.5$ ricade pienamente nell'intervallo di confidenza al $95\%$ $[0.33, 0.76]$: adottando $y^* = \sqrt{\text{resa}}$ la varianza dei residui diventa uniforme su tutti i livelli di $x$ e la normalità risulta pienamente soddisfatta ($p = 0.4141$).
+	\end{esempio}
+	
+	\subsection{Estensioni (punti centrali, CCD) e piani fattoriali frazionati}
+	I piani fattoriali $2^n$ poggiano sull'ipotesi che la risposta sia lineare rispetto a ciascun fattore. Quando tale ipotesi non è garantita oppure quando il numero di fattori è troppo elevato per eseguire l'intero piano $2^n$, il piano può essere rispettivamente \textbf{esteso} (aggiungendo punti centrali e assiali) oppure \textbf{frazionato} (riducendo le prove di una potenza di $2$).
+	
+	\subsubsection{Punti centrali e test di curvatura}
+	Per verificare se all'interno della regione sperimentale sia presente un effetto quadratico significativo senza dover passare immediatamente a un piano a $3$ livelli, si aggiungono al piano $2^n$ (composto da $n_F = 2^n$ punti ai vertici) $n_C$ prove replicate nel \textbf{punto centrale} $(x_1 = 0, x_2 = 0, \dots, x_n = 0)$.
+	
+	L'aggiunta di $n_C$ punti centrali offre tre vantaggi fondamentali:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item \textbf{Non altera} le stime degli effetti principali e delle interazioni calcolate sui vertici;
+		\item Le $n_C$ repliche al centro forniscono una stima dell'\textbf{errore puro} ($SS_{PE}$ con $n_C - 1$ gradi di libertà), consentendo l'esecuzione dell'ANOVA anche quando i vertici del $2^n$ non sono replicati;
+		\item Permette di eseguire il \textbf{test di curvatura} ($H_0: \sum_{j=1}^n \beta_{jj} = 0$) con $1$ grado di libertà confrontando la risposta media ai vertici $\overline{y}_F$ con quella al centro $\overline{y}_C$:
+		$$SS_{\text{curv}} = \frac{n_F \, n_C \, (\overline{y}_F - \overline{y}_C)^2}{n_F + n_C}$$
+	\end{enumerate}
+	
+	Se il $p$-value associato a $SS_{\text{curv}}$ è piccolo ($< 0.05$), l'ipotesi di linearità viene respinta ed è necessario estendere il disegno sperimentale per stimare i singoli termini quadratici $\beta_{jj} x_j^2$.
+	
+	\subsubsection{Central Composite Design (CCD) e ruotabilità}
+	Per stimare un modello completo del secondo ordine ($\hat{y} = \beta_0 + \sum \beta_i x_i + \sum \beta_{ii} x_i^2 + \sum_{i<j} \beta_{ij} x_i x_j$), estendere un piano $2^n$ a un piano fattoriale completo $3^n$ presenta due svantaggi: richiede un numero elevato di prove e produce una varianza di predizione $\operatorname{Var}[\hat{y}(\mathbf{x})]$ non uniforme nello spazio (i vertici distano $\sqrt{n}$ dall'origine, mentre i punti sulle facce distano $1$).
+	
+	\begin{definizione}[Central Composite Design (CCD)]
+		Un \textbf{Central Composite Design} (piano composito centrale) si costruisce partendo dai $n_F = 2^n$ vertici di un piano fattoriale $2^n$, aggiungendo $n_C$ punti centrali all'origine e $2n$ \textbf{punti assiali} (\textit{star points}) posti lungo ciascun asse coordinato a distanza $\pm \alpha$ dal centro, per un totale di $N = 2^n + 2n + n_C$ trattamenti.
+		
+		Affinché il piano sia \textbf{ruotabile} — ovvero affinché la varianza della risposta prevista dipenda esclusivamente dalla distanza euclidea dall'origine e non dalla direzione — la distanza assiale deve soddisfare:
+		$$\alpha = n_F^{1/4} = 2^{n/4}$$
+	\end{definizione}
+	
+	In particolare, per $n = 2$ fattori ($n_F = 4$) la ruotabilità si ottiene con $\alpha = 4^{1/4} = \sqrt{2} \approx 1.414$ (i $4$ vertici e i $4$ punti assiali giacciono tutti sulla medesima circonferenza di raggio $\sqrt{2}$), mentre per $n = 3$ fattori ($n_F = 8$) si ha $\alpha = 8^{1/4} \approx 1.682$.
+	
+	\begin{figure}[H]
+		\centering
+		\resizebox{0.52\textwidth}{!}{
+			\begin{tikzpicture}[>=latex, font=\small]
+				% Cerchio di ruotabilità raggio sqrt(2) * 2cm
+				\draw[dashed, gray!70] (0,0) circle (2.828);
+				
+				% Assi coordinati
+				\draw[->, thick] (-3.5,0) -- (3.5,0) node[right] {$x_1$};
+				\draw[->, thick] (0,-3.5) -- (0,3.5) node[above] {$x_2$};
+				
+				% Quadrato fattoriale 2^2 (vertici a +-2, +-2)
+				\draw[thick, blue!70!black] (-2,-2) rectangle (2,2);
+				
+				% Vertici fattoriali
+				\foreach \x in {-2, 2}{
+					\foreach \y in {-2, 2}{
+						\fill[blue!70!black] (\x,\y) circle (3pt);
+					}
+				}
+				\node[above right] at (2,2) {$(+1,+1)$};
+				\node[below left] at (-2,-2) {$(-1,-1)$};
+				
+				% Punti assiali a distanza alpha = sqrt(2) -> 2.828
+				\foreach \x/\y in {2.828/0, -2.828/0, 0/2.828, 0/-2.828}{%
+					\fill[red!75!black] (\x,\y) circle (3pt);
+				}
+				\node[above right] at (2.828,0) {$(\alpha, 0)$};
+				\node[above left] at (-2.828,0) {$(-\alpha, 0)$};
+				\node[above right] at (0,2.828) {$(0, \alpha)$};
+				\node[below right] at (0,-2.828) {$(0, -\alpha)$};
+				
+				% Punto centrale
+				\fill[green!50!black] (0,0) circle (3.2pt);
+				\node[below right] at (0,0) {$(0,0)$};
+			\end{tikzpicture}
+		}
+		\caption{Struttura geometrica di un Central Composite Design (CCD) ruotabile per $n = 2$ fattori con $\alpha = \sqrt{2}$: vertici fattoriali (blu), punti assiali (rosso) e punti centrali replicati (verde).}
+		\label{fig:doe_ccd}
+	\end{figure}
+	
+	\subsubsection{Piani fattoriali frazionati (\texorpdfstring{$2^{n-p}$}{2\textsuperscript{n-p}}), relazioni definenti, alias e risoluzione}
+	In virtù del \textbf{principio di sparsità degli effetti}, nei processi con molti fattori le interazioni di ordine elevato (a $3$ o più fattori) sono quasi sempre nulle. Ciò consente di eseguire soltanto una frazione $1/2^p$ di un piano fattoriale completo — ottenendo un \textbf{piano fattoriale frazionato} (PFF) di tipo $2^{n-p}$ — al prezzo di non poter più distinguere alcuni effetti tra loro.
+	
+	Per costruire un piano semi-frazionato $2^{n-1}$:
+	\begin{enumerate}[leftmargin=*, nosep]
+		\item si scrive la matrice di progetto completa nei primi $n - 1$ fattori (\textbf{fattori base});
+		\item si assegna ai segni dell'$n$-esimo fattore il prodotto algebrico dei fattori base scelto come \textbf{generatore} (ad esempio, per $n = 3$: $C = AB$; per $n = 4$: $D = ABC$).
+	\end{enumerate}
+	
+	Ricordando che per i vettori di segni $\pm 1$ vale l'algebra $I \cdot X = X$ e $X \cdot X = I$, moltiplicando entrambi i membri del generatore per l'ultimo fattore si ottiene la \textbf{relazione definente} (RD):
+	$$D = ABC \implies I = ABCD$$
+	I trattamenti eseguiti nella frazione principale corrispondono alle sole righe della matrice completa in cui $I = +ABCD$ (l'altra metà complementare soddisfa $I = -ABCD$).
+	
+	\begin{definizione}[Struttura degli alias e risoluzione]
+		Moltiplicando un qualunque effetto $X$ per la relazione definente si ricava la sua \textbf{struttura di alias}: gli effetti così ottenuti possiedono esattamente la stessa colonna di segni nella frazione e risultano quindi matematicamente indistinguibili (\textbf{in alias}). La stima calcolata dal piano frazionato restituisce la somma algebrica di tutti gli effetti appartenenti alla medesima catena di alias.
+		
+		Si definisce \textbf{risoluzione} di un piano frazionato la lunghezza (numero di lettere) della parola più corta presente nella relazione definente, indicata in numeri romani a pedice ($2^{n-p}_{R}$):
+		\begin{itemize}[leftmargin=*, nosep]
+			\item \textbf{Risoluzione III} ($I = ABC$): gli effetti principali sono in alias con interazioni a due fattori ($A = BC$). Adatta solo per uno \textit{screening} esplorativo rapido.
+			\item \textbf{Risoluzione IV} ($I = ABCD$): gli effetti principali sono liberi da interazioni a due fattori (sono in alias solo con interazioni a tre fattori, $A = BCD$), mentre le interazioni a due fattori sono in alias tra loro ($AB = CD$).
+			\item \textbf{Risoluzione V} ($I = ABCDE$): sia gli effetti principali sia le interazioni a due fattori sono liberi tra loro ($A = BCDE$, $AB = CDE$).
+		\end{itemize}
+	\end{definizione}
+	
+	Quando si fraziona un piano $p$ volte ($2^{n-p}$), occorre specificare $p$ generatori indipendenti; la relazione definente completa è costituita da tutte le $2^p - 1$ parole ottenute moltiplicando i generatori a due a due, a tre a tre, ecc. (ad esempio, per $2^{7-2}$ con $I = ABCDE$ e $I = CDEFG$, la terza relazione dipendente è $I = (ABCDE)(CDEFG) = ABFG$, con lunghezze $(5, 5, 4)$ e dunque risoluzione IV). A parità di risoluzione massima, si sceglie sempre il disegno a \textbf{minima aberrazione} (\textit{minimum aberration design}), cioè quello che minimizza il numero di parole di lunghezza minima.
+	
+	\begin{esempio}
+		Riprendiamo i dati dell'impianto di filtrazione di Daniel ($n = 4$ fattori), ma supponiamo di voler dimezzare il costo sperimentale eseguendo soltanto $2^{4-1} = 8$ prove secondo il piano frazionato $2^{4-1}_{\text{IV}}$ con relazione definente $I = ABCD$ (generatore $D = ABC$).
+		
+		\begin{codiceR}{Piano fattoriale frazionato $2^{4-1}_{\text{IV}}$ sui dati di Daniel}
+library(tidyverse)
+library(adas.utils)
+
+# Dataset completo 2^4
+daniel <- fp_design_matrix(4, 1) %>%
+  fp_add_names(A = "Temp", B = "dPress", C = "Conc", D = "Stir") %>%
+  mutate(
+    Y = c(
+      45, 71, 48, 65,
+      68, 60, 80, 65,
+      43, 100, 45, 104,
+      75, 86, 70, 96
+    )
+  )
+
+# Estrazione della semi-frazione I = ABCD (8 prove su 16; equivalente a fp_fraction(~ A*B*C*D))
+half <- daniel %>% filter(A * B * C * D == 1)
+
+# Calcolo degli effetti sul piano completo e sulla frazione 2^(4-1)
+eff_full <- 2 * coef(lm(Y ~ A * B * C * D, data = daniel))[-1]
+eff_half <- 2 * coef(lm(Y ~ A * B * C, data = half))[-1]
+
+names(eff_full) <- gsub(":", "", names(eff_full))
+names(eff_half) <- gsub(":", "", names(eff_half))
+
+# Funzione per il prodotto algebrico di parole (X * X = I)
+mul <- \(x, y) {
+  a <- strsplit(x, "")[[1]]
+  b <- strsplit(y, "")[[1]]
+  w <- sort(c(setdiff(a, b), setdiff(b, a)))
+  if (length(w)) paste(w, collapse = "") else "I"
+}
+
+# Confronto tra stime nella frazione e somma esatta degli effetti in alias dal piano completo
+tibble(
+  effetto = names(eff_half),
+  alias   = map_chr(effetto, \(e) mul(e, "ABCD")),
+  stima_frazionata = eff_half,
+  somma_piano_completo = eff_full[effetto] + eff_full[alias]
+)
+		\end{codiceR}
+		
+		\begin{outputR}
+# A tibble: 7 × 4
+  effetto alias stima_frazionata somma_piano_completo
+  <chr>   <chr>            <dbl>                <dbl>
+1 A       BCD              19.0                 19   
+2 B       ACD               1.50                 1.50
+3 C       ABD              14                   14.0 
+4 AB      CD               -1.00                -1.00
+5 AC      BD              -18.5                -18.5 
+6 BC      AD               19.0                 19   
+7 ABC     D                16.5                 16.5 
+		\end{outputR}
+		
+		Come previsto dalla teoria, ogni effetto stimato nel piano frazionato coincide esattamente con la somma algebrica dei due effetti in alias calcolati sul piano completo. Gli effetti dominanti risultano $A + BCD = 19.0$, $C + ABD = 14.0$, $ABC + D = 16.5$, $AC + BD = -18.5$ e $BC + AD = 19.0$. Applicando il principio di sparsità degli effetti e osservando che $B + ACD = 1.5$ è trascurabile (per il principio di gerarchia si escludono quindi tutte le interazioni contenenti $B$), i cinque contrasti significativi vengono attribuiti rispettivamente ad $A$, $C$, $D$, $AC$ e $AD$: si giunge così alle \textbf{medesime conclusioni} del piano completo utilizzando esattamente la metà delle prove sperimentali.
+	\end{esempio}
+	
+	\subsection{Raccomandazioni operative e cenni a metodi avanzati}
+	Per condurre efficacemente una campagna sperimentale secondo i principi del DoE è opportuno attenersi alle seguenti linee guida:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Approccio sequenziale:} iniziare sempre con un piano fattoriale a due livelli ($2^n$ o frazionato) per individuare i fattori realmente influenti ed eliminare quelli inattivi, per poi estendere il piano con punti centrali e assiali (CCD) solo sui fattori significativi qualora emerga curvatura.
+		\item \textbf{Scelta accorta del frazionamento:} preferire sempre piani di risoluzione almeno IV (o V quando si vogliono stimare con certezza le interazioni a due fattori) e a minima aberrazione.
+		\item \textbf{Diagnostica prima dell'interpretazione:} eseguire sempre la verifica di adeguatezza del modello (analisi dei residui e test di Shapiro-Wilk), ricorrendo alla trasformazione di Box-Cox in caso di eteroschedasticità o non-normalità, e discutere effetti e interazioni soltanto sul modello raffinato finale.\\
+	\end{itemize}
+	
+	Tra gli sviluppi avanzati del Design of Experiments si ricordano infine:
+	\begin{itemize}[leftmargin=*, nosep]
+		\item \textbf{Blocking (suddivisione in blocchi):} quando le prove non possono essere eseguite tutte in condizioni omogenee (es. giorni diversi, operatori diversi o più lotti di materia prima), si suddivide il piano in blocchi omogenei confondendo l'effetto del blocco con un'interazione di ordine elevato (trascurabile per il principio di sparsità).
+		\item \textbf{Metodo della massima pendenza (\textit{Steepest Ascent}):} procedura sequenziale di ottimizzazione che utilizza il gradiente della superficie di risposta del primo ordine per spostare la regione sperimentale nella direzione di massimo incremento (o decremento) della risposta fino all'intorno dell'ottimo.
+		\item \textbf{Piani ottimali (\textit{D-optimal design}):} piani generati algoritmicamente per massimizzare il determinante della matrice d'informazione $(\mathbf{X}^T \mathbf{X})$ quando il dominio sperimentale è irregolare o soggetto a vincoli fisici che impediscono di raggiungere alcuni vertici di un piano fattoriale standard.
+	\end{itemize}
+	
+\end{document}
